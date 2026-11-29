@@ -582,7 +582,7 @@ LED ONBOARD (status da conexão)
 
 LIVRES: 1, 2, 7, 15, 16, 17, 41, 42, 47
 ```
-- **Calibração da 2.0" (`t5_calibrar_telas`, 29/11):** `invert = true`, `rgb_order = false` (BGR), rotação 0, SPI a **27 MHz = 21,3 quadros/s**, que é o limite do próprio SPI (320x240x16 bits). Ao trocar para 40 MHz a placa reiniciou (POWERON) duas vezes: investigar a alimentação antes de subir a frequência.
+- **Calibração da 2.0" (`t5_calibrar_telas`, 29/11):** `invert = true`, `rgb_order = false` (BGR), rotação 0, SPI a **27 MHz = 21,3 quadros/s**, que é o limite do próprio SPI (320x240x16 bits). A 40 MHz a placa reiniciou duas vezes, então fica em 27 MHz.
 
 ### Placa E (controle)
 ```
@@ -643,6 +643,10 @@ UART com o AMP (Serial2)
   RX2  -> GPIO 16   (vem do TX = GPIO 39 do AMP)
   TX2  -> GPIO 17   (vai no RX = GPIO 40 do AMP)
   GND  -> GND do AMP
+
+PROTOCOLO DO FIO (texto, uma linha por mensagem, 115200 baud · teste 7)
+  AMP -> CAIXA:  PING n · S<n> efeito · M<n> música · X para a música · V<0-10> volume
+  CAIXA -> AMP:  PONG n · OK <comando> · ERRO <comando> · MSG <texto> (digitado no Monitor da CAIXA)
 
 SOM: DAC I2S UDA1334A (teste 6)
   BCLK -> GPIO 27 · WSEL -> GPIO 14 · DIN -> GPIO 13 · VIN -> 3V3 da CAIXA · GND
