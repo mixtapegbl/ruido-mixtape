@@ -15,7 +15,7 @@
 //   AMP GPIO 39 (TX) ---> CAIXA GPIO 16 (RX2)
 //   AMP GPIO 40 (RX) <--- CAIXA GPIO 17 (TX2)
 //   AMP GND ------------- CAIXA GND
-//   SD no AMP: SCK 12 · MOSI 11 · MISO 13 · CS 14
+//   SD no AMP (SPI só dele): SCK 15 · MOSI 16 · MISO 13 · CS 14
 //
 // Monitor Serial do AMP (115200):
 //   1 = toca /som/teste_leve.wav    2 = toca /som/teste.wav    s = para
@@ -26,11 +26,12 @@
 
 #include <SPI.h>
 #include <SD.h>
+SPIClass spiSD(HSPI);        // barramento SPI só do cartão SD
 
 // --- MATRIZ DE PINOS DA PLACA V ---------------------------------------------
-#define PINO_SCK   12
-#define PINO_MOSI  11
-#define PINO_MISO  13
+#define SD_SCK     15   // SD num SPI só dele (SPI3), separado das telas
+#define SD_MOSI    16
+#define SD_MISO    13
 #define SD_CS      14
 #define T20_CS     10     // telas fora do SPI neste teste
 #define T09_CS      6
@@ -194,11 +195,11 @@ void setup() {
   Serial1.begin(UART_BAUD, SERIAL_8N1, UART_RX, UART_TX);
   Serial.printf("UART: TX %d -> RX2 16 | RX %d <- TX2 17 | %d baud\n", UART_TX, UART_RX, UART_BAUD);
 
-  SPI.begin(PINO_SCK, PINO_MISO, PINO_MOSI, SD_CS);
+  spiSD.begin(SD_SCK, SD_MISO, SD_MOSI, SD_CS);
   bool sdOk = false;
   const uint32_t freqs[] = { 20000000, 10000000, 4000000 };
   for (uint32_t f : freqs) {
-    if (SD.begin(SD_CS, SPI, f)) { sdOk = true; Serial.printf("SD: OK a %lu MHz\n", (unsigned long)(f / 1000000)); break; }
+    if (SD.begin(SD_CS, spiSD, f)) { sdOk = true; Serial.printf("SD: OK a %lu MHz\n", (unsigned long)(f / 1000000)); break; }
     SD.end();
   }
   if (!sdOk) { Serial.println("SD: não montou. Confira o cartão e os fios."); led(40, 0, 0); }

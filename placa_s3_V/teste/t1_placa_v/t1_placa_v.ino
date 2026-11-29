@@ -1,7 +1,7 @@
 // ============================================================================
 // RUÍDO — uma MIXTAPE de terror
 // TESTE 1 · PLACA V (console)
-// Testa: tela 2.0" + tela 0.96" (LovyanGFX), cartão SD no mesmo SPI,
+// Testa: tela 2.0" + tela 0.96" (LovyanGFX), cartão SD num SPI só dele,
 //        PNG do SD, sprite na PSRAM, LED onboard e mostra o MAC da placa.
 //
 // Arduino IDE (Ferramentas):
@@ -12,6 +12,7 @@
 
 #include <SPI.h>
 #include <SD.h>            // tem que vir ANTES da LovyanGFX para o drawPngFile(SD, ...)
+SPIClass spiSD(HSPI);        // barramento SPI só do cartão SD
 #define LGFX_USE_V1
 #include <LovyanGFX.hpp>
 #include <esp_mac.h>
@@ -19,7 +20,6 @@
 // --- MATRIZ DE PINOS DA PLACA V ---------------------------------------------
 #define PINO_SCL   12   // SPI comum (SCLK / SCK)
 #define PINO_SDA   11   // SPI comum (MOSI)
-#define PINO_MISO  13   // só o SD usa
 
 #define T20_CS     10
 #define T20_DC      9
@@ -30,6 +30,9 @@
 #define T09_DC      5
 #define T09_RST     4
 
+#define SD_SCK     15   // SD num SPI só dele (SPI3), separado das telas
+#define SD_MOSI    16
+#define SD_MISO    13
 #define SD_CS      14
 #define LED_PLACA  48
 
@@ -52,7 +55,7 @@ public:
       c.dma_channel = SPI_DMA_CH_AUTO;
       c.pin_sclk = PINO_SCL;
       c.pin_mosi = PINO_SDA;
-      c.pin_miso = PINO_MISO;
+      c.pin_miso = -1;
       c.pin_dc   = T20_DC;
       _bus.config(c);
       _panel.setBus(&_bus); }
@@ -67,7 +70,7 @@ public:
       c.readable   = false;
       c.invert     = true;    // IPS: se as cores saírem invertidas, troque para false
       c.rgb_order  = false;   // se vermelho e azul trocarem, troque para true
-      c.bus_shared = true;    // divide o SPI com a outra tela e o SD
+      c.bus_shared = true;    // divide o SPI com a outra tela (o SD tem SPI próprio)
       _panel.config(c); }
     setPanel(&_panel);
   }
@@ -89,7 +92,7 @@ public:
       c.dma_channel = SPI_DMA_CH_AUTO;
       c.pin_sclk = PINO_SCL;
       c.pin_mosi = PINO_SDA;
-      c.pin_miso = PINO_MISO;
+      c.pin_miso = -1;
       c.pin_dc   = T09_DC;
       _bus.config(c);
       _panel.setBus(&_bus); }
@@ -155,10 +158,10 @@ void passo1_telas() {
   Serial.println("[1] Telas: se viu vermelho, verde e azul nas duas, OK");
 }
 
-// Passo 2: SD no mesmo SPI
+// Passo 2: SD no SPI só dele
 void passo2_sd() {
-  SPI.begin(PINO_SCL, PINO_MISO, PINO_SDA, SD_CS);
-  sdOk = SD.begin(SD_CS, SPI, SPI_FREQ_SD);
+  spiSD.begin(SD_SCK, SD_MISO, SD_MOSI, SD_CS);
+  sdOk = SD.begin(SD_CS, spiSD, SPI_FREQ_SD);
   if (!sdOk) {
     Serial.println("[2] SD: FALHOU (cartão, fios do MISO/CS ou VCC do módulo)");
     return;

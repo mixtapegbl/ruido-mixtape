@@ -22,7 +22,6 @@
 // --- MATRIZ DE PINOS DA PLACA V ---------------------------------------------
 #define PINO_SCL   12
 #define PINO_SDA   11
-#define PINO_MISO  13
 #define T20_CS     10
 #define T20_DC      9
 #define T20_RST     8
@@ -44,7 +43,7 @@ public:
       c.spi_host = SPI2_HOST; c.spi_mode = 0;
       c.freq_write = SPI_FREQ_TELAS; c.freq_read = 16000000;
       c.spi_3wire = false; c.use_lock = true; c.dma_channel = SPI_DMA_CH_AUTO;
-      c.pin_sclk = PINO_SCL; c.pin_mosi = PINO_SDA; c.pin_miso = PINO_MISO; c.pin_dc = T20_DC;
+      c.pin_sclk = PINO_SCL; c.pin_mosi = PINO_SDA; c.pin_miso = -1; c.pin_dc = T20_DC;
       _bus.config(c); _panel.setBus(&_bus); }
     { auto c = _panel.config();
       c.pin_cs = T20_CS; c.pin_rst = T20_RST; c.pin_busy = -1;

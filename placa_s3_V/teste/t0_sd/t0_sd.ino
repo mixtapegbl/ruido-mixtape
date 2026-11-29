@@ -12,11 +12,12 @@
 
 #include <SPI.h>
 #include <SD.h>
+SPIClass spiSD(HSPI);        // barramento SPI só do cartão SD
 
 // --- PINOS (matriz da Placa V) ----------------------------------------------
-#define PINO_SCK   12   // = SCL das telas
-#define PINO_MOSI  11   // = SDA das telas
-#define PINO_MISO  13
+#define SD_SCK     15   // SD num SPI só dele (SPI3), separado das telas
+#define SD_MOSI    16
+#define SD_MISO    13
 #define SD_CS      14
 
 #define T20_CS     10   // CS das telas: ficam em HIGH para não atrapalhar o SD
@@ -42,7 +43,7 @@ const char* tipoCartao(uint8_t t) {
 bool montarSD() {
   for (uint32_t freq : VELOCIDADES) {
     Serial.printf("  Tentando %lu MHz... ", (unsigned long)(freq / 1000000));
-    if (SD.begin(SD_CS, SPI, freq)) {
+    if (SD.begin(SD_CS, spiSD, freq)) {
       Serial.println("OK");
       return true;
     }
@@ -132,7 +133,7 @@ void setup() {
   Serial.println("========== TESTE DO SD · PLACA V ==========");
 
   Serial.println("[1] Montando o cartão");
-  SPI.begin(PINO_SCK, PINO_MISO, PINO_MOSI, SD_CS);
+  spiSD.begin(SD_SCK, SD_MISO, SD_MOSI, SD_CS);
   if (!montarSD()) falhar("o cartão não respondeu em nenhuma velocidade");
 
   Serial.println("[2] Informações do cartão");

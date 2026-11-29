@@ -539,8 +539,8 @@ Canal do ESP-NOW: **1**, por enquanto.
 TELA 2.0" ST7789
   VCC  -> 3V3
   GND  -> GND
-  SCL  -> GPIO 12   (SPI SCLK, comum)
-  SDA  -> GPIO 11   (SPI MOSI, comum)
+  SCL  -> GPIO 12   (SPI SCLK, comum às duas telas)
+  SDA  -> GPIO 11   (SPI MOSI, comum às duas telas)
   CS   -> GPIO 10
   DC   -> GPIO 9
   RES  -> GPIO 8
@@ -550,19 +550,19 @@ TELA 2.0" ST7789
 TELA 0.96" ST7735   (a primeira estragou em nov/2026; comprar outra)
   VCC  -> 3V3
   GND  -> GND
-  SCL  -> GPIO 12   (SPI SCLK, comum)
-  SDA  -> GPIO 11   (SPI MOSI, comum)
+  SCL  -> GPIO 12   (SPI SCLK, comum às duas telas)
+  SDA  -> GPIO 11   (SPI MOSI, comum às duas telas)
   CS   -> GPIO 6
   DC   -> GPIO 5
   RES  -> GPIO 4
   BLK  -> 3V3       (sempre ligada)
 
-MICRO SD
+MICRO SD   (SPI só dele: SPI3 / HSPI, separado das telas desde 29/11)
   VCC  -> 5V ou 3V3 (5V se o módulo tiver regulador; 3V3 se não tiver)
   GND  -> GND
-  SCK  -> GPIO 12   (SPI SCLK, comum)
-  MOSI -> GPIO 11   (SPI MOSI, comum)
-  MISO -> GPIO 13   (só o SD usa)
+  SCK  -> GPIO 15
+  MOSI -> GPIO 16
+  MISO -> GPIO 13
   CS   -> GPIO 14
 
 UART com a CAIXA (o DAC e o som foram para a CAIXA)
@@ -580,7 +580,7 @@ RTC DS1302
 LED ONBOARD (status da conexão)
   -> GPIO 48
 
-LIVRES: 1, 2, 7, 15, 16, 17, 41, 42, 47
+LIVRES: 1, 2, 7, 17, 41, 42, 47
 ```
 - **Calibração da 2.0" (`t5_calibrar_telas`, 29/11):** `invert = true`, `rgb_order = false` (BGR), rotação 0, SPI a **27 MHz = 21,3 quadros/s**, que é o limite do próprio SPI (320x240x16 bits). A 40 MHz a placa reiniciou duas vezes, então fica em 27 MHz.
 

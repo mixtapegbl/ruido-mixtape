@@ -18,16 +18,19 @@
 
 #include <SPI.h>
 #include <SD.h>
+SPIClass spiSD(HSPI);        // barramento SPI só do cartão SD
 #include <ESP_I2S.h>
 
 // --- PINOS (matriz da Placa V) ----------------------------------------------
-#define I2S_BCLK   15
-#define I2S_WSEL   16
-#define I2S_DIN    17
+// TESTE ANTIGO: o UDA1334A agora fica na CAIXA (use o t8). Se for rodar este teste
+// na Placa V, o UDA1334A vai nestes pinos (os antigos 15 e 16 agora são do SD):
+#define I2S_BCLK    1
+#define I2S_WSEL    2
+#define I2S_DIN    42
 
-#define PINO_SCK   12
-#define PINO_MOSI  11
-#define PINO_MISO  13
+#define SD_SCK     15   // SD num SPI só dele (SPI3), separado das telas
+#define SD_MOSI    16
+#define SD_MISO    13
 #define SD_CS      14
 #define T20_CS     10   // CS das telas em HIGH para não atrapalhar o SD
 #define T09_CS      6
@@ -229,8 +232,8 @@ void setup() {
   Serial.println("========== TESTE DE ÁUDIO · PLACA V ==========");
   Serial.println("Volume do amplificador no MÍNIMO antes de começar!");
 
-  SPI.begin(PINO_SCK, PINO_MISO, PINO_MOSI, SD_CS);
-  sdOk = SD.begin(SD_CS, SPI, 20000000);
+  spiSD.begin(SD_SCK, SD_MISO, SD_MOSI, SD_CS);
+  sdOk = SD.begin(SD_CS, spiSD, 20000000);
   Serial.printf("SD: %s\n", sdOk ? "OK" : "não montou (o tom de teste funciona mesmo assim)");
   if (sdOk) Serial.printf("%s: %s\n", ARQUIVO_WAV, SD.exists(ARQUIVO_WAV) ? "encontrado" : "não encontrado");
 

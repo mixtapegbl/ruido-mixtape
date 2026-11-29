@@ -18,7 +18,6 @@
 // --- MATRIZ DE PINOS DA PLACA V ---------------------------------------------
 #define PINO_SCL   12
 #define PINO_SDA   11
-#define PINO_MISO  13
 #define T20_CS     10
 #define T20_DC      9
 #define T20_RST     8
@@ -66,7 +65,7 @@ public:
       c.dma_channel = SPI_DMA_CH_AUTO;
       c.pin_sclk = PINO_SCL;
       c.pin_mosi = PINO_SDA;
-      c.pin_miso = PINO_MISO;
+      c.pin_miso = -1;
       c.pin_dc   = T20_DC;
       _bus.config(c);
       _panel.setBus(&_bus); }
@@ -81,7 +80,7 @@ public:
       c.readable   = false;
       c.invert     = true;    // IPS: se as cores saírem invertidas, troque para false
       c.rgb_order  = false;   // se vermelho e azul trocarem, troque para true
-      c.bus_shared = true;    // divide o SPI com a outra tela e o SD
+      c.bus_shared = true;    // divide o SPI com a outra tela (o SD tem SPI próprio)
       _panel.config(c); }
     setPanel(&_panel);
   }
@@ -103,7 +102,7 @@ public:
       c.dma_channel = SPI_DMA_CH_AUTO;
       c.pin_sclk = PINO_SCL;
       c.pin_mosi = PINO_SDA;
-      c.pin_miso = PINO_MISO;
+      c.pin_miso = -1;
       c.pin_dc   = T09_DC;
       _bus.config(c);
       _panel.setBus(&_bus); }
