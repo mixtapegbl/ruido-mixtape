@@ -326,6 +326,7 @@ As placas funcionam como **um console só** (desde o Raio-X, com uma terceira: a
 - **0.96":** as barras esvaziam e uma linha de batimento cardíaco vira reta.
 - **16x2:** a cortina de pixels desce, aparece `FIM DA FITA` e depois `OK: rebobinar`.
 - **Buzzer:** melodia descendo e distorcendo. **LED RGB:** vermelho apagando devagar.
+- **Como o escurecer funciona na 2.0":** o módulo não tem pino BLK, então o fade é por **software**: a cena fica num sprite na PSRAM e é reenviada com as cores multiplicadas por um fator que cai até zero (32 passos, ~2,8 s a 27 MHz). O **dissolve de ruído** (pixels virando estática e sumindo) também foi testado. Os dois estão no `t5_calibrar_telas` (`g`, `G` e `n`).
 
 **Regras técnicas:**
 - O LCD tem só **8 caracteres personalizados** por vez; organizar em grupos (exploração / batalha / transição).
@@ -543,9 +544,10 @@ TELA 2.0" ST7789
   CS   -> GPIO 10
   DC   -> GPIO 9
   RES  -> GPIO 8
-  BLK  -> GPIO 7    (brilho por PWM: fade do game over)
+  BLK  -> (não tem: este módulo não tem pino de backlight; brilho fixo.
+           O fade do game over é por software: ver 8.3)
 
-TELA 0.96" ST7735
+TELA 0.96" ST7735   (a primeira estragou em nov/2026; comprar outra)
   VCC  -> 3V3
   GND  -> GND
   SCL  -> GPIO 12   (SPI SCLK, comum)
@@ -578,8 +580,9 @@ RTC DS1302
 LED ONBOARD (status da conexão)
   -> GPIO 48
 
-LIVRES: 1, 2, 15, 16, 17, 41, 42, 47
+LIVRES: 1, 2, 7, 15, 16, 17, 41, 42, 47
 ```
+- **Calibração da 2.0" (`t5_calibrar_telas`, 29/11):** `invert = true`, `rgb_order = false` (BGR), rotação 0, SPI a **27 MHz = 21,3 quadros/s**, que é o limite do próprio SPI (320x240x16 bits). Ao trocar para 40 MHz a placa reiniciou (POWERON) duas vezes: investigar a alimentação antes de subir a frequência.
 
 ### Placa E (controle)
 ```
@@ -677,6 +680,8 @@ NUNCA USAR: 6 a 11 (flash) · 1 e 3 (USB/Serial) · cuidado no boot: 0, 2, 12, 1
 2. ✅ ESP-NOW nos dois sentidos + LED de status (`t3_placa_e` + `t3_placa_v_link`)
 3. ✅ Botões, encoder EC11, DHT11 e LCD chegando na V (`t3`)
    ✅ Extra: SD (`t0_sd`) e áudio pelo UDA1334A (`t2_audio`); SD não causa picotes (6 ms de 65 ms)
+   ✅ Calibração da 2.0" e game over por software (`t5_calibrar_telas`)
+   ⏳ Fio AMP ↔ CAIXA: PING/PONG e comandos de som (`t7_link_caixa` + `t7_link_amp`)
 4. Mapa de salas com névoa
 5. Batalha simples (1 inimigo, barra de precisão)
 6. Save no SD
@@ -719,7 +724,7 @@ NUNCA USAR: 6 a 11 (flash) · 1 e 3 (USB/Serial) · cuidado no boot: 0, 2, 12, 1
 |---|---|---|---|
 | ✅ | ESP32-S3 N16R8 | 1 | |
 | ✅ | Display 2.0" ST7789 (240x320) | 1 | |
-| ✅ | Display 0.96" ST7735 (160x80) | 1 | |
+| 🛒 | Display 0.96" ST7735 (160x80) | 1 | a primeira estragou (nov/2026) |
 | ✅ | Módulo micro SD + cartão 32 GB | 1 | |
 | ✅ | RTC DS1302 | 1 | conferir se tem a bateria |
 | 🛒 | Bateria CR2032 | 1 | para o RTC não perder a hora desligado |

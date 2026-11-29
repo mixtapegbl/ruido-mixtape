@@ -30,7 +30,7 @@
 #define T20_CS     10
 #define T20_DC      9
 #define T20_RST     8
-#define T20_BLK     7
+// GPIO 7 livre: a tela 2.0" nao tem pino BLK (brilho fixo; fade por software)
 #define T09_CS      6
 #define T09_DC      5
 #define T09_RST     4
@@ -65,7 +65,6 @@ const char MAPA_PADRAO[] PROGMEM = R"json(
 class TelaGrande : public lgfx::LGFX_Device {
   lgfx::Panel_ST7789 _panel;
   lgfx::Bus_SPI      _bus;
-  lgfx::Light_PWM    _luz;
 public:
   TelaGrande() {
     { auto c = _bus.config();
@@ -95,13 +94,6 @@ public:
       c.rgb_order  = false;   // se vermelho e azul trocarem, troque para true
       c.bus_shared = true;    // divide o SPI com a outra tela e o SD
       _panel.config(c); }
-    { auto c = _luz.config();
-      c.pin_bl = T20_BLK;
-      c.invert = false;
-      c.freq   = 12000;
-      c.pwm_channel = 7;
-      _luz.config(c);
-      _panel.setLight(&_luz); }
     setPanel(&_panel);
   }
 };
@@ -469,7 +461,7 @@ void setup() {
   delay(800);
   ledPlaca(0, 0, 40);
 
-  grande.init(); grande.setRotation(0); grande.setBrightness(200);
+  grande.init(); grande.setRotation(0);
   pequena.init(); pequena.setRotation(1); pequena.fillScreen(TFT_BLACK);
   quadro.setPsram(true); quadro.setColorDepth(16); quadro.createSprite(240, 320);
 
