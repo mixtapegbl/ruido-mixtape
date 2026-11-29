@@ -109,7 +109,7 @@ void desenhar(bool conectado) {
            (unsigned long)pingsEnviados, (unsigned long)pongsRecebidos, (unsigned long)perdidos);
   quadro.drawString(linha, 120, 80);
   if (pongsRecebidos) {
-    snprintf(linha, sizeof(linha), "ida e volta: %lu ms (min %lu / max %lu)",
+    snprintf(linha, sizeof(linha), "ida e volta %lu ms (%lu a %lu)",
              (unsigned long)rttUltimo, (unsigned long)rttMin, (unsigned long)rttMax);
   } else {
     snprintf(linha, sizeof(linha), "ida e volta: --");
@@ -206,12 +206,13 @@ void loop() {
   static uint32_t ultimoEnvio = 0;
   if (agora - ultimoEnvio >= 1000) {
     ultimoEnvio = agora;
-    if (esperandoPong) { perdidos++; Serial.printf("PING %lu sem resposta\n", (unsigned long)ultimoPingNum); }
+    if (esperandoPong) { perdidos++; mudou = true; Serial.printf("PING %lu sem resposta\n", (unsigned long)ultimoPingNum); }
     ultimoPingNum = ++pingsEnviados;
     ultimoPingHora = agora;
     esperandoPong = true;
     Serial1.printf("PING %lu\n", (unsigned long)ultimoPingNum);
-    mudou = true;
+    // sem redesenhar aqui: desenhar leva ~45 ms e entraria no tempo de ida e volta.
+    // A tela atualiza quando o PONG chegar.
   }
 
   // 4. conexão: alguma resposta nos últimos 3 s

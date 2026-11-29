@@ -11,7 +11,7 @@
 //
 // Comandos (Monitor Serial, 115200):
 //   I = liga/desliga inversão       R = troca RGB <-> BGR
-//   o = gira a tela (0 a 3)         q = frequência do SPI (27 / 40 / 80 MHz)
+//   o = gira a tela (0 a 3)         q = frequência do SPI (27 / 40 / 80 MHz; 80 passa do limite da ST7789)
 //   f = teste de velocidade         t = volta para a tela de teste
 //   g = GAME OVER com fade escurecendo (por software)
 //   G = fade clareando (volta do preto para a cena)
