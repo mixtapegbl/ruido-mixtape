@@ -20,8 +20,8 @@
 #include <LovyanGFX.hpp>
 
 // --- MATRIZ DE PINOS DA PLACA V ---------------------------------------------
-#define PINO_SCL   12
-#define PINO_SDA   11
+#define PINO_SCL   18   // SPI2 das telas
+#define PINO_SDA   17
 #define T20_CS     10
 #define T20_DC      9
 #define T20_RST     8

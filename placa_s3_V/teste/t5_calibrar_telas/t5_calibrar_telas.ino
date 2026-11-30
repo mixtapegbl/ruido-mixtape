@@ -1,6 +1,7 @@
 // ============================================================================
 // RUÍDO — uma MIXTAPE de terror
-// TESTE 5 · FINAL COMPLETO (TELA 2.0" 18/17 + TELA 0.96" 12/11 + ROTAÇÃO 'O')
+// TESTE 5 · CALIBRAR AS DUAS TELAS (as duas no SPI2: SCL 18 · SDA 17 · ROTAÇÃO 'O')
+// O SD fica sozinho no SPI3 (15/16/13/14), por isso as telas dividem o SPI2.
 // Ferramentas: ESP32S3 Dev Module · PSRAM: OPI PSRAM · USB CDC On Boot: Enabled
 // ============================================================================
 
@@ -14,9 +15,9 @@
 #define T20_DC      9
 #define T20_RST     8
 
-// Tela 0.96" (ST7735S - SPI3_HOST)
-#define T09_SCL    12
-#define T09_SDA    11
+// Tela 0.96" (ST7735S - mesmo SPI2 da 2.0", CS próprio)
+#define T09_SCL    18
+#define T09_SDA    17
 #define T09_CS      6
 #define T09_DC      5
 #define T09_RST     4
@@ -31,9 +32,9 @@ const uint32_t FREQS[] = {16000000, 27000000, 10000000};
 int idxFreq = 0;
 
 // Valores iniciais Tela 0.96"
-int  peqOffX = 26, peqOffY = 1;
-bool peqInvert = false, peqRgb = true;
-int  peqRot = 1; // 1 = deitada (160x80), 0/2 = em pé (80x160), 3 = deitada invertida
+int  peqOffX = 24, peqOffY = 2;          // calibrado em 30/11
+bool peqInvert = false, peqRgb = false;
+int  peqRot = 3; // 1 = deitada (160x80), 0/2 = em pé (80x160), 3 = deitada invertida
 
 class TelaGrande : public lgfx::LGFX_Device {
   lgfx::Panel_ST7789 _panel;
@@ -50,7 +51,7 @@ public:
       c.pin_cs = T20_CS; c.pin_rst = T20_RST; c.pin_busy = -1;
       c.panel_width = 240; c.panel_height = 320;
       c.offset_x = 0; c.offset_y = 0;
-      c.readable = false; c.bus_shared = false;
+      c.readable = false; c.bus_shared = true;
       c.invert = grdInvert; c.rgb_order = grdRgb;
       _panel.config(c); }
     setPanel(&_panel);
@@ -79,7 +80,7 @@ class TelaPequena : public lgfx::LGFX_Device {
 public:
   TelaPequena() {
     { auto c = _bus.config();
-      c.spi_host = SPI3_HOST; c.spi_mode = 0;
+      c.spi_host = SPI2_HOST; c.spi_mode = 0;
       c.freq_write = 16000000; c.freq_read = 10000000;
       c.spi_3wire = false; c.use_lock = true; c.dma_channel = SPI_DMA_CH_AUTO;
       c.pin_sclk = T09_SCL; c.pin_mosi = T09_SDA; c.pin_miso = -1; c.pin_dc = T09_DC;
@@ -89,7 +90,7 @@ public:
       c.panel_width = 80; c.panel_height = 160;
       c.memory_width = 132; c.memory_height = 162;
       c.offset_x = peqOffX; c.offset_y = peqOffY;
-      c.readable = false; c.bus_shared = false;
+      c.readable = false; c.bus_shared = true;
       c.invert = peqInvert; c.rgb_order = peqRgb;
       _panel.config(c); }
     setPanel(&_panel);
@@ -320,12 +321,12 @@ void testeVelocidade() {
 void mostrarValores() {
   Serial.println();
   Serial.println("===== COLE NOS OUTROS TESTES =====");
-  Serial.println("Tela 2.0\" (TelaGrande - SPI2 18/17):");
+  Serial.println("Tela 2.0\" (TelaGrande - SPI2 18/17, dividido):");
   Serial.printf ("  c.invert = %s;\n  c.rgb_order = %s;\n", grdInvert ? "true" : "false", grdRgb ? "true" : "false");
   Serial.printf ("  c.freq_write = %lu;   // SPI\n", (unsigned long)FREQS[idxFreq]);
   Serial.printf ("  setRotation(%d);\n", rotacao);
 #if USAR_TELA_PEQUENA
-  Serial.println("Tela 0.96\" (TelaPequena - SPI3 12/11):");
+  Serial.println("Tela 0.96\" (TelaPequena - SPI2 18/17, dividido):");
   Serial.printf ("  c.offset_x = %d;\n  c.offset_y = %d;\n  c.invert = %s;\n  c.rgb_order = %s;\n",
                  peqOffX, peqOffY, peqInvert ? "true" : "false", peqRgb ? "true" : "false");
   Serial.printf ("  setRotation(%d);\n", peqRot);

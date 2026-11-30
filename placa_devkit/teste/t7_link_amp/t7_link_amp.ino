@@ -21,16 +21,16 @@
 #define UART_RX    16     // RX2: vem do TX (39) do AMP
 #define UART_TX    17     // TX2: vai no RX (40) do AMP
 #define UART_BAUD  115200
-#define LED_R      32
+#define LED_R      25   // LED RGB de ÂNODO comum: o comum vai no 3V3
 #define LED_G      33
-#define LED_B       4
+#define LED_B      32
 
 uint32_t pings = 0, comandos = 0, desconhecidos = 0;
 uint32_t ultimoContato = 0;
 uint32_t ledApagarEm = 0;
 
 void led(bool r, bool g, bool b, uint16_t ms = 60) {
-  digitalWrite(LED_R, r); digitalWrite(LED_G, g); digitalWrite(LED_B, b);
+  digitalWrite(LED_R, !r); digitalWrite(LED_G, !g); digitalWrite(LED_B, !b);   // ânodo comum: LOW acende
   ledApagarEm = ms ? millis() + ms : 0;
 }
 

@@ -536,28 +536,27 @@ Canal do ESP-NOW: **1**, por enquanto.
 
 ### Placa V (console)
 ```
-TELA 2.0" ST7789   (SPI2 só dela, desde 30/11)
+TELA 2.0" ST7789   (SPI2, dividido com a 0.96")
   VCC  -> 3V3
   GND  -> GND
-  SCL  -> GPIO 18
-  SDA  -> GPIO 17
+  SCL  -> GPIO 18   (comum às duas telas)
+  SDA  -> GPIO 17   (comum às duas telas)
   CS   -> GPIO 10
   DC   -> GPIO 9
   RES  -> GPIO 8
-  BLK  -> (não tem: este módulo não tem pino de backlight; brilho fixo.
-           O fade do game over é por software: ver 8.3)
+  (sem pino de backlight: brilho fixo; o fade do game over é por software, ver 8.3)
 
-TELA 0.96" ST7735   (SPI3 só dela, desde 30/11)
+TELA 0.96" ST7735   (SPI2, dividido com a 2.0")
   VCC  -> 3V3
   GND  -> GND
-  SCL  -> GPIO 12
-  SDA  -> GPIO 11
+  SCL  -> GPIO 18   (comum às duas telas)
+  SDA  -> GPIO 17   (comum às duas telas)
   CS   -> GPIO 6
   DC   -> GPIO 5
   RES  -> GPIO 4
-  BLK  -> 3V3       (sempre ligada)
+  (sem pino de backlight)
 
-MICRO SD   (PINOS A DEFINIR: o SPI3 agora é da 0.96"; o Gabriel vai remontar e testar)
+MICRO SD   (SPI3 / HSPI só dele · testado a 20 MHz em 30/11)
   VCC  -> 5V ou 3V3 (5V se o módulo tiver regulador; 3V3 se não tiver)
   GND  -> GND
   SCK  -> GPIO 15
@@ -570,19 +569,20 @@ UART com a CAIXA (o DAC e o som foram para a CAIXA)
   RX   -> GPIO 40   (vem do TX2 = GPIO 17 da CAIXA)
   GND  -> GND da CAIXA (o ÚNICO fio de GND entre o lado da lógica e o lado do áudio)
 
-RTC DS1302   (PINOS A DEFINIR: o GPIO 18 agora é da tela 2.0")
+RTC DS1302   (teste 9, 30/11)
   VCC  -> 3V3
   GND  -> GND
-  CLK  -> GPIO 18
+  CLK  -> GPIO 41
   DAT  -> GPIO 21
   RST  -> GPIO 38
 
 LED ONBOARD (status da conexão)
   -> GPIO 48
 
-LIVRES: 1, 2, 7, 41, 42, 47
+LIVRES: 1, 2, 7, 11, 12, 42, 47
+NUNCA USAR: 0, 3, 19, 20, 26 a 37 (flash e PSRAM: o 37 também!), 43, 44, 45, 46
 ```
-- **Calibração (`t5_calibrar_telas`, 30/11):** 2.0" com `invert = true`, `rgb_order = false`, rotação 0, SPI a 27 MHz. 0.96" com `offset_x = 24`, `offset_y = 2`, `invert = false`, `rgb_order = false`, rotação 3 (deitada invertida, 160x80), SPI a 16 MHz.
+- **Calibração (`t5_calibrar_telas`, 30/11):** 2.0" com `invert = true`, `rgb_order = false`, rotação 0, SPI a 27 MHz. 0.96" com `offset_x = 24`, `offset_y = 2`, `invert = false`, `rgb_order = false`, rotação 3 (deitada, 160x80), SPI a 16 MHz. As duas dividem o SPI2 (18/17) porque o SPI3 é do SD: a ESP32-S3 só tem esses dois SPI livres.
 
 ### Placa E (controle)
 ```
@@ -653,8 +653,12 @@ SOM: DAC I2S UDA1334A (teste 6)
   Lout / Rout / AGND -> entrada do amplificador · SCLK, PLL, MUTE, DEEM, SF0, SF1 desligados
   (o som é calculado em 8 bits e enviado em 16 bits; GPIO 25 e 26 ficam livres)
 
-LED RGB (cátodo comum: GND + 3 cores, 220 Ω em cada cor)
-  R -> GPIO 32 · G -> GPIO 33 · B -> GPIO 4 · comum -> GND
+LED RGB (ÂNODO comum: o comum vai no 3V3; 220 Ω em cada cor; LOW acende)
+  R -> GPIO 25 · G -> GPIO 33 · B -> GPIO 32 · comum -> 3V3
+
+SENSOR DE TOQUE (troca a onda da melodia no teste 6)
+  módulo TTP223: VCC 3V3 · GND · I/O -> GPIO 18
+  (ou fio/plaquinha de metal direto no GPIO 4, touch do ESP32: TOQUE_MODO 2)
 
 LED DA PLACA -> GPIO 2 (azul)
 ALIMENTAÇÃO  -> VIN <- 5V das células (cabo vermelho do pacote)
@@ -663,7 +667,7 @@ ALIMENTAÇÃO  -> VIN <- 5V das células (cabo vermelho do pacote)
                ele esquenta até queimar (foi o que aconteceu com a DevKit antiga).
                Não ligar o USB e o VIN ao mesmo tempo.
 
-LIVRES: 5, 18, 19, 21, 22, 23, 25, 26 · só entrada: 34, 35, 36, 39
+LIVRES: 4, 5, 19, 21, 22, 23, 26 · só entrada: 34, 35, 36, 39
 NUNCA USAR: 6 a 11 (flash) · 1 e 3 (USB/Serial) · cuidado no boot: 0, 2, 12, 15
 ```
 - **`teste_geral` (28/11), CAIXA (`8C:94:DF:46:7A:90`) e DevKit nº 2 (`8C:94:DF:8F:9D:E4`), resultados iguais:** módulo ESP32-WROOM-32, ESP32-D0WD-V3 rev 3.1, 2 núcleos a 240 MHz, **4 MB de flash, sem PSRAM**, 280 KB de RAM livre (maior bloco 107 KB), passou no teste de energia, float 11,5x mais rápido que double. App de até 1,28 MB na partição padrão: se a CAIXA (Wi-Fi + site + som) passar disso, escolher **"No OTA (2MB APP/2MB SPIFFS)"** em Partition Scheme.

@@ -21,7 +21,8 @@
 // COMANDOS (uma letra e Enter):
 //   1 tema   2 fábrica   3 batalha   4 level up   5 game over   p parar música
 //   g golpe  c crítico   d dano      m moeda      a altar
-//   w troca a onda da melodia (12,5% · 25% · 50% · triângulo)
+//   w troca a onda da melodia (começa em pulso 50% · triângulo · 12,5% · 25%)
+//   O SENSOR DE TOQUE faz o mesmo que o w (veja TOQUE_MODO abaixo)
 //   + / -    volume geral
 //   r        "Ruído" (Corrupção): 0 limpo → 1 → 2 → 3 bem destruído
 //   h        ajuda
@@ -33,6 +34,14 @@
 #define I2S_BCLK    27
 #define I2S_WSEL    14
 #define I2S_DIN     13
+
+// SENSOR DE TOQUE: cada toque troca a onda da melodia (igual ao comando w)
+//   1 = módulo TTP223 (3 pinos: VCC 3V3 · GND · I/O no GPIO 18)
+//   2 = fio ou plaquinha de metal direto no GPIO 4 (touch do próprio ESP32)
+//   0 = sem sensor
+#define TOQUE_MODO        1
+#define TOQUE_PINO_MODULO 18
+#define TOQUE_PINO_NATIVO 4
 
 #define TAXA        22050      // amostras por segundo (baixo de propósito: som de console antigo)
 #define BLOCO       256        // amostras geradas por vez
@@ -57,7 +66,7 @@ Voz vozes[3];                  // 0 = melodia (pulso), 1 = baixo (triângulo), 2
 Voz efeito;                    // voz extra só para os efeitos, toca por cima da música
 volatile int volumeGeral = 6;  // 0 a 10
 volatile int nivelRuido = 0;   // 0 a 3 (a "Corrupção" no som)
-volatile Onda ondaMelodia = PULSO_25;
+volatile Onda ondaMelodia = PULSO_50;          // melodia começa em pulso 50%
 
 uint32_t passoDaNota(int midi) {                    // nota MIDI → passo da fase
   if (midi <= 0) return 0;
@@ -271,14 +280,53 @@ void setup() {
   Serial.printf("UDA1334A (BCLK %d, WSEL %d, DIN %d) a %d Hz: %s\n", I2S_BCLK, I2S_WSEL, I2S_DIN, TAXA, ok ? "OK" : "FALHOU");
   if (!ok) { Serial.println("Sem I2S: confira a placa (ESP32 Dev Module) e os pinos."); return; }
 
-  vozes[0].onda = PULSO_25; vozes[1].onda = TRIANGULO; vozes[2].onda = RUIDO; efeito.onda = PULSO_25;
+  vozes[0].onda = PULSO_50; vozes[1].onda = TRIANGULO; vozes[2].onda = RUIDO; efeito.onda = PULSO_25;
   xTaskCreatePinnedToCore(tarefaAudio, "audio", 4096, nullptr, 5, nullptr, 1);
 
+  iniciarToque();
   ajuda();
   pedirMusica = 0;                                    // toca o tema ao ligar
 }
 
+// ------------------------------------------------------------ SENSOR DE TOQUE
+uint16_t toqueBase = 0;
+
+void iniciarToque() {
+#if TOQUE_MODO == 1
+  pinMode(TOQUE_PINO_MODULO, INPUT);
+  Serial.printf("Sensor de toque: modulo TTP223 no GPIO %d\n", TOQUE_PINO_MODULO);
+#elif TOQUE_MODO == 2
+  uint32_t soma = 0;
+  for (int i = 0; i < 16; i++) { soma += touchRead(TOQUE_PINO_NATIVO); delay(10); }
+  toqueBase = soma / 16;                              // valor sem encostar (não toque ao ligar)
+  Serial.printf("Sensor de toque: GPIO %d (touch do ESP32), base %u\n", TOQUE_PINO_NATIVO, toqueBase);
+#endif
+}
+
+bool tocando() {
+#if TOQUE_MODO == 1
+  return digitalRead(TOQUE_PINO_MODULO) == HIGH;      // o TTP223 fica em HIGH enquanto encosta
+#elif TOQUE_MODO == 2
+  return touchRead(TOQUE_PINO_NATIVO) < toqueBase * 7 / 10;   // encostar baixa o valor
+#else
+  return false;
+#endif
+}
+
+void lerToque() {
+  static bool antes = false;
+  static uint32_t ultimaTroca = 0;
+  bool agora = tocando();
+  if (agora && !antes && millis() - ultimaTroca > 150) {   // só na hora que encosta
+    ultimaTroca = millis();
+    ondaMelodia = (Onda)((ondaMelodia + 1) % 4);
+    Serial.printf("> [toque] Onda da melodia: %s\n", NOMES_ONDA[ondaMelodia]);
+  }
+  antes = agora;
+}
+
 void loop() {
+  lerToque();
   if (!Serial.available()) { delay(5); return; }
   char c = Serial.read();
   switch (c) {

@@ -31,9 +31,9 @@
 #define I2S_BCLK   27
 #define I2S_WSEL   14
 #define I2S_DIN    13
-#define LED_R      32
+#define LED_R      25   // LED RGB de ÂNODO comum: o comum vai no 3V3
 #define LED_G      33
-#define LED_B       4
+#define LED_B      32
 
 // --- PROTOCOLO (igual nas duas placas) --------------------------------------
 #define T_SOM     0x01
@@ -61,7 +61,7 @@ uint32_t pedacosOk = 0, quadrosRuins = 0, transbordos = 0, pedidosPerdidos = 0;
 int pedidosEmAberto = 0;
 uint32_t ultimoPedacoMs = 0;
 
-void led(bool r, bool g, bool b) { digitalWrite(LED_R, r); digitalWrite(LED_G, g); digitalWrite(LED_B, b); }
+void led(bool r, bool g, bool b) { digitalWrite(LED_R, !r); digitalWrite(LED_G, !g); digitalWrite(LED_B, !b); }   // ânodo comum: LOW acende
 
 // --------------------------------------------------------------- TAREFA DE ÁUDIO
 void tarefaAudio(void*) {

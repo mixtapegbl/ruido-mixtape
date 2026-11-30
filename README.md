@@ -19,10 +19,10 @@ placa_s3_E/
   teste/                   testes desta placa (t3_placa_e)
 placa_s3_V/
   amp/amp.ino              projeto do AMP
-  teste/                   t0_sd, t1_placa_v, t2_audio, t3_placa_v_link, t4_mapa_v, t5_calibrar_telas, t7_link_caixa, t8_wav_envia
+  teste/                   t0_sd, t0_sd_arquivos, t1_placa_v, t2_audio, t3_placa_v_link, t4_mapa_v, t5_calibrar_telas, t7_link_caixa, t7_uart_simples, t8_wav_envia, t9_rtc
 placa_devkit/
   caixa/                   projeto da CAIXA (começa depois do t6)
-  teste/                   t6_audio_8bit, t7_link_amp, t8_wav_toca
+  teste/                   t6_audio_8bit, t7_link_amp, t7_uart_simples, t8_wav_toca
 teste_geral/               raio-X de qualquer placa: chip, clock, memória, MACs, versões, energia, Wi-Fi
 comum/mensagem.h           Mensagem do rádio, MACs e canal (AMP e PEDAL)
 cartao_sd/                 conteúdo do micro SD do AMP (mapas, dados, sprites)
@@ -48,13 +48,17 @@ Matriz de pinos e MACs: `design.md`, seção 13.
 |---|---|---|
 | `teste_geral` | qualquer | Chip, clock, memória, MACs, versões, último reset, desempenho, energia, Wi-Fi |
 | `t0_sd` | AMP | Cartão SD, velocidade, pastas |
+| `t0_sd_arquivos` | AMP | Lista as pastas do SD e mostra o conteúdo de um arquivo (texto ou HEX) |
 | `t1_placa_v` | AMP | Telas, SD, sprite na PSRAM, MAC |
 | `t2_audio` | AMP | Tom, sirene e WAV pelo UDA1334A |
-| `t3_placa_e` + `t3_placa_v_link` | PEDAL + AMP | Rádio nos dois sentidos, botões, encoder, OLED, DHT11 |
+| `t3_placa_e` | PEDAL | Tudo do controle junto: LCD, OLED, 5 botões, encoder, DHT11, buzzer e LED RGB |
+| `t3_placa_v_link` | AMP | Rádio com o PEDAL (use com o `pedal.ino`) |
 | `t4_mapa_v` | AMP | Mapa de salas com névoa |
 | `t5_calibrar_telas` | AMP | Cores, rotação e SPI da 2.0", game over por software (fade e dissolve); a 0.96" é opcional (`USAR_TELA_PEQUENA`) |
 | `t6_audio_8bit` | CAIXA | Sintetizador 8 bits pelo UDA1334A (I2S): músicas, efeitos e o "Ruído" |
+| `t7_uart_simples` (nas duas) | AMP + CAIXA | Fio no modo mais simples: PING de um lado, resposta do outro |
 | `t7_link_caixa` + `t7_link_amp` | AMP + CAIXA | Fio (UART) entre as placas: PING/PONG, tempo de ida e volta, perdidos, comandos S/M/X/V |
 | `t8_wav_envia` + `t8_wav_toca` | AMP + CAIXA | WAV do SD do AMP enviado pelo fio (921600 baud, 22 kHz mono) e tocado no UDA1334A da CAIXA |
+| `t9_rtc` | AMP | Relógio DS1302: lê a hora a cada segundo e acerta pelo Monitor |
 
 Os testes são independentes (cada um tem a sua cópia da Mensagem). O projeto usa `comum/mensagem.h`.

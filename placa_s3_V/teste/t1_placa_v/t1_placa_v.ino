@@ -18,8 +18,8 @@ SPIClass spiSD(HSPI);        // barramento SPI só do cartão SD
 #include <esp_mac.h>
 
 // --- MATRIZ DE PINOS DA PLACA V ---------------------------------------------
-#define PINO_SCL   12   // SPI comum (SCLK / SCK)
-#define PINO_SDA   11   // SPI comum (MOSI)
+#define PINO_SCL   18   // SPI2 das duas telas (SCLK)
+#define PINO_SDA   17   // SPI2 das duas telas (MOSI)
 
 #define T20_CS     10
 #define T20_DC      9
@@ -85,7 +85,7 @@ public:
     { auto c = _bus.config();
       c.spi_host   = SPI2_HOST;
       c.spi_mode   = 0;
-      c.freq_write = SPI_FREQ_TELAS;
+      c.freq_write = 16000000;   // 0.96": calibrada a 16 MHz
       c.freq_read  = 16000000;
       c.spi_3wire  = false;
       c.use_lock   = true;
@@ -104,11 +104,11 @@ public:
       c.panel_height  = 160;
       c.memory_width  = 132;
       c.memory_height = 162;
-      c.offset_x = 24;        // valores do driver Adafruit MINI160x80; confira no t5_calibrar_telas
-      c.offset_y = 0;
+      c.offset_x = 24;        // calibrado no t5 (30/11)
+      c.offset_y = 2;
       c.readable   = false;
       c.invert     = false;
-      c.rgb_order  = true;
+      c.rgb_order  = false;
       c.bus_shared = true;
       _panel.config(c); }
     setPanel(&_panel);
@@ -147,7 +147,7 @@ void passo1_telas() {
   grande.init();
   grande.setRotation(0);
   pequena.init();
-  pequena.setRotation(1);       // deitada: 160x80
+  pequena.setRotation(3);   // deitada (160x80), calibrada no t5
 
   grande.fillScreen(TFT_RED);   delay(300);
   grande.fillScreen(TFT_GREEN); delay(300);
