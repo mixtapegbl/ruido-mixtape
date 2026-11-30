@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RUÍDO · Central</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&family=VT323&display=swap">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <!-- ======================= TOPO ======================= -->
+  <header class="topo">
+    <a class="marca" href="#inicio">RUÍDO<span>· Central</span></a>
+    <nav>
+      <a href="#inicio">Início</a>
+      <a href="#editor">Editor</a>
+      <a href="#console">Para o console</a>
+      <a href="#login" id="link-login">Entrar</a>
+      <button id="botao-sair" class="link" hidden>Sair</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ======================= INÍCIO ======================= -->
+    <section id="tela-inicio" class="tela">
+      <h1>Uma MIXTAPE de terror</h1>
+      <p class="intro">RUÍDO é um RPG de terror que roda em três placas ESP32: o PEDAL (controle), o AMP (telas e jogo) e a CAIXA (som e Wi-Fi). Aqui ficam os mapas que o console baixa.</p>
+      <h2>Mapas publicados</h2>
+      <ul id="lista-publicados" class="lista"></ul>
+    </section>
+
+    <!-- ======================= LOGIN ======================= -->
+    <section id="tela-login" class="tela" hidden>
+      <h1>Entrar</h1>
+      <form id="form-login" class="painel estreito">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="email" required>
+        <label for="senha">Senha</label>
+        <input id="senha" type="password" autocomplete="current-password" required>
+        <button type="submit">Entrar</button>
+        <p id="msg-login" class="msg"></p>
+      </form>
+    </section>
+
+    <!-- ======================= EDITOR ======================= -->
+    <section id="tela-editor" class="tela" hidden>
+      <h1>Editor de mapas</h1>
+      <p id="aviso-login" class="msg erro" hidden>Entre na sua conta para criar e salvar mapas.</p>
+
+      <div class="editor">
+        <div>
+          <div class="linha">
+            <label for="nome-mapa">Nome do mapa</label>
+            <input id="nome-mapa" maxlength="23" value="Fabrica">
+            <label for="area-mapa">Área</label>
+            <input id="area-mapa" type="number" min="1" max="99" value="1">
+          </div>
+          <p class="dica">Toque numa célula vazia para criar uma sala. Toque no espaço entre duas salas vizinhas para ligar ou desligar a passagem.</p>
+          <div id="grade" class="grade" aria-label="Grade 5x5 do mapa"></div>
+          <div class="botoes">
+            <button id="botao-gerar">Gerar aleatório</button>
+            <button id="botao-limpar" class="secundario">Limpar</button>
+            <button id="botao-acentos" class="secundario">Tirar acentos</button>
+          </div>
+        </div>
+
+        <div>
+          <div id="painel-sala" class="painel" hidden>
+            <h2>Sala <span id="sala-id"></span></h2>
+            <label for="sala-tipo">Tipo</label>
+            <select id="sala-tipo"></select>
+            <label for="sala-nome">Nome (até 23)</label>
+            <input id="sala-nome" maxlength="23">
+            <label for="sala-texto">Texto do LCD (até 16)</label>
+            <input id="sala-texto" maxlength="16">
+            <label class="check" id="linha-tranca"><input id="sala-tranca" type="checkbox"> Tranca (exige uma chave)</label>
+            <button id="botao-apagar-sala" class="perigo">Apagar sala</button>
+          </div>
+
+          <div class="painel">
+            <h2>Validação</h2>
+            <ul id="lista-erros" class="erros"></ul>
+          </div>
+
+          <div class="botoes">
+            <button id="botao-salvar">Salvar</button>
+            <button id="botao-publicar" class="secundario">Publicar</button>
+            <button id="botao-copiar" class="secundario">Copiar JSON</button>
+            <button id="botao-baixar" class="secundario">Baixar .json</button>
+          </div>
+          <p id="msg-editor" class="msg"></p>
+
+          <h2>Meus mapas</h2>
+          <ul id="lista-meus" class="lista"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= VER MAPA ======================= -->
+    <section id="tela-mapa" class="tela" hidden>
+      <h1 id="titulo-mapa">Mapa</h1>
+      <div class="editor">
+        <div id="grade-ver" class="grade so-ver"></div>
+        <div>
+          <h2>JSON</h2>
+          <pre id="json-ver"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= CONSOLE ======================= -->
+    <section id="tela-console" class="tela" hidden>
+      <h1>Para o console</h1>
+      <p>A CAIXA baixa os mapas publicados direto do Supabase, por esta URL:</p>
+      <pre id="url-console"></pre>
+      <p>Com estes cabeçalhos:</p>
+      <pre>apikey: sb_publishable_...  (a chave pública)</pre>
+      <p class="msg">A chave pública só consegue ler mapas publicados, por causa das regras de segurança (RLS) da tabela. Nunca grave a chave secreta (sb_secret ou service_role) na placa.</p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/mapa.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
