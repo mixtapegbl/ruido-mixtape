@@ -689,8 +689,8 @@ NUNCA USAR: 6 a 11 (flash) · 1 e 3 (USB/Serial) · cuidado no boot: 0, 2, 12, 1
 3. ✅ Botões, encoder EC11, DHT11 e LCD chegando na V (`t3`)
    ✅ Extra: SD (`t0_sd`) e áudio pelo UDA1334A (`t2_audio`); SD não causa picotes (6 ms de 65 ms)
    ✅ Calibração da 2.0" e game over por software (`t5_calibrar_telas`)
-   ⏳ Fio AMP ↔ CAIXA: PING/PONG e comandos de som (`t7_link_caixa` + `t7_link_amp`)
-   ⏳ WAV do SD do AMP tocando na CAIXA pelo fio (`t8_wav_envia` + `t8_wav_toca`): 921600 baud,
+   ✅ Fio AMP ↔ CAIXA (`t7_uart_simples`, 30/11)
+   ✅ WAV do SD do AMP tocando na CAIXA pelo fio (`t8_wav_envia` + `t8_wav_toca`, 30/11: "tocou super bem"): 921600 baud,
       convertido para 22 kHz mono (44 KB/s de 92 KB/s do fio); a CAIXA pede cada pedaço de 512 bytes
 4. Mapa de salas com névoa
 5. Batalha simples (1 inimigo, barra de precisão)

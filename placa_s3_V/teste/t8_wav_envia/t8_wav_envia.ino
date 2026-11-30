@@ -18,7 +18,7 @@
 //   SD no AMP (SPI só dele): SCK 15 · MOSI 16 · MISO 13 · CS 14
 //
 // Monitor Serial do AMP (115200):
-//   1 = toca /som/teste_leve.wav    2 = toca /som/teste.wav    s = para
+//   1 = toca /som/teste_leve.wav    2 = toca /som/teste.wav    3 = toca /som/musica.wav    s = para
 //   + / - = volume na CAIXA          i = situação               h = ajuda
 //
 // Arduino IDE: ESP32S3 Dev Module · Flash 16MB · PSRAM OPI · USB CDC On Boot Enabled
@@ -178,7 +178,7 @@ void situacao() {
 
 void ajuda() {
   Serial.println();
-  Serial.println("1 = /som/teste_leve.wav   2 = /som/teste.wav   s = parar");
+  Serial.println("1 = /som/teste_leve.wav   2 = /som/teste.wav   3 = /som/musica.wav   s = parar");
   Serial.println("+ / - = volume na CAIXA   i = situação   h = ajuda");
   Serial.printf ("Volume: %d/10\n", volume);
 }
@@ -206,6 +206,7 @@ void setup() {
   else {
     Serial.printf("/som/teste_leve.wav: %s\n", SD.exists("/som/teste_leve.wav") ? "encontrado" : "NÃO encontrado");
     Serial.printf("/som/teste.wav:      %s\n", SD.exists("/som/teste.wav") ? "encontrado" : "NÃO encontrado");
+    Serial.printf("/som/musica.wav:     %s\n", SD.exists("/som/musica.wav") ? "encontrado" : "NÃO encontrado");
     led(0, 40, 0);
   }
   ajuda();
@@ -226,6 +227,7 @@ void loop() {
     switch (c) {
       case '1': iniciar("/som/teste_leve.wav"); break;
       case '2': iniciar("/som/teste.wav"); break;
+      case '3': iniciar("/som/musica.wav"); break;
       case 's': parar(true); Serial.println("> Parado"); break;
       case '+': if (volume < 10) volume++; enviarVolume(); Serial.printf("> Volume: %d/10\n", volume); break;
       case '-': if (volume > 0) volume--;  enviarVolume(); Serial.printf("> Volume: %d/10\n", volume); break;
