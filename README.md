@@ -19,10 +19,10 @@ placa_s3_E/
   teste/                   testes desta placa (t3_placa_e)
 placa_s3_V/
   amp/amp.ino              projeto do AMP
-  teste/                   t0_sd, t0_sd_arquivos, t1_placa_v, t2_audio, t3_placa_v_link, t4_mapa_v, t5_calibrar_telas, t7_link_caixa, t7_uart_simples, t8_wav_envia, t9_rtc, t10_placa_v_tudo
+  teste/                   t0_sd, t0_sd_arquivos, t1_placa_v, t2_audio, t3_placa_v_link, t4_mapa_v, t5_calibrar_telas, t7_link_caixa, t7_uart_simples, t8_wav_envia, t9_rtc, t10_placa_v_tudo, t11_mistura_envia
 placa_devkit/
   caixa/                   projeto da CAIXA (começa depois do t6)
-  teste/                   t6_audio_8bit, t7_link_amp, t7_uart_simples, t8_wav_toca
+  teste/                   t6_audio_8bit, t7_link_amp, t7_uart_simples, t8_wav_toca, t11_mistura_toca
 teste_geral/               raio-X de qualquer placa: chip, clock, memória, MACs, versões, energia, Wi-Fi
 comum/mensagem.h           Mensagem do rádio, MACs e canal (AMP e PEDAL)
 cartao_sd/                 conteúdo do micro SD do AMP (mapas, dados, sprites)
@@ -61,5 +61,6 @@ Matriz de pinos e MACs: `design.md`, seção 13.
 | `t8_wav_envia` + `t8_wav_toca` | AMP + CAIXA | WAV do SD do AMP enviado pelo fio (921600 baud, 22 kHz mono) e tocado no UDA1334A da CAIXA |
 | `t9_rtc` | AMP | Relógio DS1302: lê a hora a cada segundo e acerta pelo Monitor |
 | `t10_placa_v_tudo` | AMP | As duas telas + SD + RTC juntos: confere se a 0.96" e o SD revezam o SPI3 sem erro |
+| `t11_mistura_envia` + `t11_mistura_toca` | AMP + CAIXA | Música do SD + efeitos 8 bits por cima, sem pausar a música (protocolo único) |
 
 Os testes são independentes (cada um tem a sua cópia da Mensagem). O projeto usa `comum/mensagem.h`.
