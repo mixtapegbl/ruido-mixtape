@@ -41,7 +41,7 @@ SPIClass spiSD(HSPI);        // barramento SPI só do cartão SD
 #define SD_MISO    13
 #define SD_CS      14
 #define LED_PLACA  48
-#define SPI_FREQ_TELAS 27000000
+#define SPI_FREQ_TELAS 16000000   // 2.0": 16 MHz (a 27 MHz deu ruído; regra do t10)
 
 #include "../../comum/mensagem.h"   // Mensagem, MACs e canal do rádio
 
@@ -466,13 +466,20 @@ void setup() {
   delay(800);
   ledPlaca(0, 0, 40);
 
+  // regra do t10: todos os CS em HIGH antes de ligar qualquer coisa
+  pinMode(T20_CS, OUTPUT); digitalWrite(T20_CS, HIGH);
+  pinMode(T09_CS, OUTPUT); digitalWrite(T09_CS, HIGH);
+  pinMode(SD_CS, OUTPUT);  digitalWrite(SD_CS, HIGH);
+
   grande.init(); grande.setRotation(0);
-  pequena.init(); pequena.setRotation(1); pequena.fillScreen(TFT_BLACK);   // deitada 160x80 (t5)
   quadro.setPsram(true); quadro.setColorDepth(16); quadro.createSprite(240, 320);
 
+  // regra do t10: o SD entra no SPI3 ANTES da tela 0.96"
   spiSD.begin(SD_SCK, SD_MISO, SD_MOSI, SD_CS);
   sdOk = SD.begin(SD_CS, spiSD, 20000000);
   Serial.printf("[SD] %s\n", sdOk ? "OK" : "não montou");
+
+  pequena.init(); pequena.setRotation(1); pequena.fillScreen(TFT_BLACK);   // deitada 160x80 (t5)
 
   carregarMapa();
   recomecar();

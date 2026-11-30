@@ -28,7 +28,7 @@
 #define T09_DC      5
 #define T09_RST     4
 #define LED_PLACA  48
-#define SPI_FREQ_TELAS 27000000
+#define SPI_FREQ_TELAS 16000000   // 2.0": 16 MHz (a 27 MHz deu ruído; regra do t10)
 
 #define CANAL_RADIO 1
 
@@ -243,8 +243,9 @@ void desenharGrande(bool conectado) {
 }
 
 void desenharPequena(bool conectado) {
-  pequena.fillScreen(TFT_BLACK);
+  // regra do t10: escreve por cima (com fundo preto) em vez de apagar a tela toda
   pequena.setTextDatum(middle_center);
+  pequena.setTextPadding(150);              // o fundo cobre o texto anterior
   pequena.setFont(&fonts::Font2);
   pequena.setTextColor(conectado ? TFT_GREEN : TFT_RED, TFT_BLACK);
   pequena.drawString(conectado ? "CONECTADO" : "SEM SINAL", 80, 28);
@@ -253,6 +254,7 @@ void desenharPequena(bool conectado) {
   char linha[24];
   snprintf(linha, sizeof(linha), "pings: %lu", (unsigned long)pingsRecebidos);
   pequena.drawString(linha, 80, 56);
+  pequena.setTextPadding(0);
 }
 
 // ----------------------------------------------------------------------------
@@ -260,6 +262,9 @@ void setup() {
   Serial.begin(115200);
   delay(800);
   ledPlaca(0, 0, 40);
+  // regra do t10: todos os CS em HIGH antes de ligar qualquer coisa
+  pinMode(T20_CS, OUTPUT); digitalWrite(T20_CS, HIGH);
+  pinMode(T09_CS, OUTPUT); digitalWrite(T09_CS, HIGH);
 
   grande.init(); grande.setRotation(0);
   pequena.init(); pequena.setRotation(1);   // deitada 160x80 (t5)
@@ -275,6 +280,7 @@ void setup() {
 
   registrar(ok ? "Radio OK" : "Radio FALHOU");
   desenharGrande(false);
+  pequena.fillScreen(TFT_BLACK);            // apaga uma vez só, ao ligar
   desenharPequena(false);
   ledPlaca(40, 0, 0);
 }

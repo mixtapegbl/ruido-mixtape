@@ -38,7 +38,7 @@ SPIClass spiSD(HSPI);        // barramento SPI só do cartão SD
 #define SD_CS      14
 #define LED_PLACA  48
 
-#define SPI_FREQ_TELAS 27000000   // 27 MHz: seguro em protoboard
+#define SPI_FREQ_TELAS 16000000   // 2.0": 16 MHz (a 27 MHz deu ruído; regra do t10)
 #define SPI_FREQ_SD    20000000
 
 // --- TELA 2.0" ST7789 (240x320) ---------------------------------------------
@@ -148,16 +148,20 @@ void led(uint8_t r, uint8_t g, uint8_t b) {
 void passo1_telas() {
   grande.init();
   grande.setRotation(0);
-  pequena.init();
-  pequena.setRotation(1);   // deitada 160x80 (t5)
-
   grande.fillScreen(TFT_RED);   delay(300);
   grande.fillScreen(TFT_GREEN); delay(300);
   grande.fillScreen(TFT_BLUE);  delay(300);
+  Serial.println("[1] Tela 2.0\": se viu vermelho, verde e azul, OK");
+}
+
+// Passo 2b: a 0.96" liga DEPOIS do SD (regra do t10: o SD entra primeiro no SPI3)
+void passo2b_telaPequena() {
+  pequena.init();
+  pequena.setRotation(1);   // deitada 160x80 (t5)
   pequena.fillScreen(TFT_RED);   delay(300);
   pequena.fillScreen(TFT_GREEN); delay(300);
   pequena.fillScreen(TFT_BLUE);  delay(300);
-  Serial.println("[1] Telas: se viu vermelho, verde e azul nas duas, OK");
+  Serial.println("[2b] Tela 0.96\": se viu vermelho, verde e azul, OK");
 }
 
 // Passo 2: SD no SPI só dele
@@ -258,10 +262,15 @@ void setup() {
   Serial.begin(115200);
   delay(800);
   led(0, 0, 40);                // azul: iniciando
+  // regra do t10: todos os CS em HIGH antes de ligar qualquer coisa
+  pinMode(T20_CS, OUTPUT); digitalWrite(T20_CS, HIGH);
+  pinMode(T09_CS, OUTPUT); digitalWrite(T09_CS, HIGH);
+  pinMode(SD_CS, OUTPUT);  digitalWrite(SD_CS, HIGH);
 
   lerMac();
   passo1_telas();
   passo2_sd();
+  passo2b_telaPequena();
   passo3_png();
   spriteOk = passo4_sprite();
   desenharTelaPequena();        // passo 5: a pequena fica fixa, a grande anima
