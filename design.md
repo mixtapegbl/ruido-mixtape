@@ -536,28 +536,28 @@ Canal do ESP-NOW: **1**, por enquanto.
 
 ### Placa V (console)
 ```
-TELA 2.0" ST7789
+TELA 2.0" ST7789   (SPI2 só dela, desde 30/11)
   VCC  -> 3V3
   GND  -> GND
-  SCL  -> GPIO 12   (SPI SCLK, comum às duas telas)
-  SDA  -> GPIO 11   (SPI MOSI, comum às duas telas)
+  SCL  -> GPIO 18
+  SDA  -> GPIO 17
   CS   -> GPIO 10
   DC   -> GPIO 9
   RES  -> GPIO 8
   BLK  -> (não tem: este módulo não tem pino de backlight; brilho fixo.
            O fade do game over é por software: ver 8.3)
 
-TELA 0.96" ST7735   (a primeira estragou em nov/2026; comprar outra)
+TELA 0.96" ST7735   (SPI3 só dela, desde 30/11)
   VCC  -> 3V3
   GND  -> GND
-  SCL  -> GPIO 12   (SPI SCLK, comum às duas telas)
-  SDA  -> GPIO 11   (SPI MOSI, comum às duas telas)
+  SCL  -> GPIO 12
+  SDA  -> GPIO 11
   CS   -> GPIO 6
   DC   -> GPIO 5
   RES  -> GPIO 4
   BLK  -> 3V3       (sempre ligada)
 
-MICRO SD   (SPI só dele: SPI3 / HSPI, separado das telas desde 29/11)
+MICRO SD   (PINOS A DEFINIR: o SPI3 agora é da 0.96"; o Gabriel vai remontar e testar)
   VCC  -> 5V ou 3V3 (5V se o módulo tiver regulador; 3V3 se não tiver)
   GND  -> GND
   SCK  -> GPIO 15
@@ -570,7 +570,7 @@ UART com a CAIXA (o DAC e o som foram para a CAIXA)
   RX   -> GPIO 40   (vem do TX2 = GPIO 17 da CAIXA)
   GND  -> GND da CAIXA (o ÚNICO fio de GND entre o lado da lógica e o lado do áudio)
 
-RTC DS1302
+RTC DS1302   (PINOS A DEFINIR: o GPIO 18 agora é da tela 2.0")
   VCC  -> 3V3
   GND  -> GND
   CLK  -> GPIO 18
@@ -580,9 +580,9 @@ RTC DS1302
 LED ONBOARD (status da conexão)
   -> GPIO 48
 
-LIVRES: 1, 2, 7, 17, 41, 42, 47
+LIVRES: 1, 2, 7, 41, 42, 47
 ```
-- **Calibração da 2.0" (`t5_calibrar_telas`, 29/11):** `invert = true`, `rgb_order = false` (BGR), rotação 0, SPI a **27 MHz = 21,3 quadros/s**, que é o limite do próprio SPI (320x240x16 bits). A 40 MHz a placa reiniciou duas vezes, então fica em 27 MHz.
+- **Calibração (`t5_calibrar_telas`, 30/11):** 2.0" com `invert = true`, `rgb_order = false`, rotação 0, SPI a 27 MHz. 0.96" com `offset_x = 24`, `offset_y = 2`, `invert = false`, `rgb_order = false`, rotação 3 (deitada invertida, 160x80), SPI a 16 MHz.
 
 ### Placa E (controle)
 ```
