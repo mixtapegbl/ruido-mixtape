@@ -582,7 +582,7 @@ LED ONBOARD (status da conexão)
 LIVRES: 1, 2, 7, 42, 47
 NUNCA USAR: 0, 3, 19, 20, 26 a 32 (flash), 33 a 37 (PSRAM OPI), 43, 44, 45, 46
 ```
-- **Calibração (`t5_calibrar_telas`, 30/11):** 2.0" com `invert = true`, `rgb_order = false`, rotação 0, SPI a 27 MHz. 0.96" com `offset_x = 24`, `offset_y = 2`, `invert = false`, `rgb_order = false`, rotação 3 (deitada, 160x80), SPI a 16 MHz. Cada tela tem seus fios (2.0" no SPI2 18/17, 0.96" no SPI3 12/11): com os fios divididos, o reset de uma travava a outra. A ESP32-S3 só tem 2 controladores SPI livres, então a 0.96" e o SD usam o mesmo SPI3 com fios separados e revezam (LovyanGFX e a biblioteca SD usam a mesma trava). O `t10_placa_v_tudo` confere isso.
+- **Calibração (`t5_calibrar_telas`, 30/11):** 2.0" com `invert = true`, `rgb_order = false`, rotação 0. 0.96" (a nova, comprada em 30/11) com `offset_x = 26`, `offset_y = 1`, `invert = false`, `rgb_order = true`, rotação 1 (deitada, 160x80), SPI a 16 MHz. Cada tela tem seus fios (2.0" no SPI2 18/17, 0.96" no SPI3 12/11): com os fios divididos, o reset de uma travava a outra. A ESP32-S3 só tem 2 controladores SPI livres, então a 0.96" e o SD usam o mesmo SPI3 com fios separados e revezam. O `t10_placa_v_tudo` (30/11) passou com 0 erros no SD.
 
 ### Placa E (controle)
 ```

@@ -106,11 +106,11 @@ public:
       c.panel_height  = 160;
       c.memory_width  = 132;
       c.memory_height = 162;
-      c.offset_x = 24;        // calibrado no t5 (30/11)
-      c.offset_y = 2;
+      c.offset_x = 26;        // tela 0.96" nova (30/11), valores do t5
+      c.offset_y = 1;
       c.readable   = false;
       c.invert     = false;
-      c.rgb_order  = false;
+      c.rgb_order  = true;
       c.bus_shared = true;    // fios só dela (12/11), mas o controlador SPI3 é dividido com o SD
       _panel.config(c); }
     setPanel(&_panel);
@@ -149,7 +149,7 @@ void passo1_telas() {
   grande.init();
   grande.setRotation(0);
   pequena.init();
-  pequena.setRotation(3);   // deitada (160x80), calibrada no t5
+  pequena.setRotation(1);   // deitada 160x80 (t5)
 
   grande.fillScreen(TFT_RED);   delay(300);
   grande.fillScreen(TFT_GREEN); delay(300);

@@ -31,9 +31,9 @@ const uint32_t FREQS[] = {16000000, 27000000, 10000000};
 int idxFreq = 0;
 
 // Valores iniciais Tela 0.96"
-int  peqOffX = 24, peqOffY = 2;          // calibrado em 30/11
-bool peqInvert = false, peqRgb = false;
-int  peqRot = 3; // 1 = deitada (160x80), 0/2 = em pé (80x160), 3 = deitada invertida
+int  peqOffX = 26, peqOffY = 1;
+bool peqInvert = false, peqRgb = true;
+int  peqRot = 1; // 1 = deitada (160x80), 0/2 = em pé (80x160), 3 = deitada invertida
 
 class TelaGrande : public lgfx::LGFX_Device {
   lgfx::Panel_ST7789 _panel;

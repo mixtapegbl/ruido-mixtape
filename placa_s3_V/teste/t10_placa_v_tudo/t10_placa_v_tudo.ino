@@ -77,8 +77,8 @@ public:
     { auto c = _panel.config();
       c.pin_cs = T09_CS; c.pin_rst = T09_RST; c.pin_busy = -1;
       c.panel_width = 80; c.panel_height = 160; c.memory_width = 132; c.memory_height = 162;
-      c.offset_x = 24; c.offset_y = 2;
-      c.readable = false; c.invert = false; c.rgb_order = false;
+      c.offset_x = 26; c.offset_y = 1;   // valores do t5 (tela nova)
+      c.readable = false; c.invert = false; c.rgb_order = true;
       c.bus_shared = true;                         // reveza o SPI3 com o SD
       _panel.config(c); }
     setPanel(&_panel);
@@ -191,7 +191,7 @@ void setup() {
   grande.drawString("barra andando = tela 2.0 viva", 10, 200);
   Serial.println("Tela 2.0\": OK (SPI2, 18/17)");
 
-  pequena.init(); pequena.setRotation(3); pequena.fillScreen(TFT_BLACK);
+  pequena.init(); pequena.setRotation(1); pequena.fillScreen(TFT_BLACK);
   Serial.println("Tela 0.96\": OK (SPI3, 12/11)");
 
   // 2) SD
