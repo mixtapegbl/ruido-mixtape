@@ -536,27 +536,27 @@ Canal do ESP-NOW: **1**, por enquanto.
 
 ### Placa V (console)
 ```
-TELA 2.0" ST7789   (SPI2, dividido com a 0.96")
+TELA 2.0" ST7789   (SPI2 só dela)
   VCC  -> 3V3
   GND  -> GND
-  SCL  -> GPIO 18   (comum às duas telas)
-  SDA  -> GPIO 17   (comum às duas telas)
+  SCL  -> GPIO 18
+  SDA  -> GPIO 17
   CS   -> GPIO 10
   DC   -> GPIO 9
   RES  -> GPIO 8
   (sem pino de backlight: brilho fixo; o fade do game over é por software, ver 8.3)
 
-TELA 0.96" ST7735   (SPI2, dividido com a 2.0")
+TELA 0.96" ST7735   (fios só dela; controlador SPI3, revezado com o SD)
   VCC  -> 3V3
   GND  -> GND
-  SCL  -> GPIO 18   (comum às duas telas)
-  SDA  -> GPIO 17   (comum às duas telas)
+  SCL  -> GPIO 12
+  SDA  -> GPIO 11
   CS   -> GPIO 6
   DC   -> GPIO 5
   RES  -> GPIO 4
-  (sem pino de backlight)
+  BLK  -> 3V3      (luz fixa)
 
-MICRO SD   (SPI3 / HSPI só dele · testado a 20 MHz em 30/11)
+MICRO SD   (fios só dele; controlador SPI3 = HSPI, revezado com a 0.96" · 20 MHz em 30/11)
   VCC  -> 5V ou 3V3 (5V se o módulo tiver regulador; 3V3 se não tiver)
   GND  -> GND
   SCK  -> GPIO 15
@@ -579,10 +579,10 @@ RTC DS1302   (teste 9, 30/11)
 LED ONBOARD (status da conexão)
   -> GPIO 48
 
-LIVRES: 1, 2, 7, 11, 12, 42, 47
-NUNCA USAR: 0, 3, 19, 20, 26 a 37 (flash e PSRAM: o 37 também!), 43, 44, 45, 46
+LIVRES: 1, 2, 7, 42, 47
+NUNCA USAR: 0, 3, 19, 20, 26 a 32 (flash), 33 a 37 (PSRAM OPI), 43, 44, 45, 46
 ```
-- **Calibração (`t5_calibrar_telas`, 30/11):** 2.0" com `invert = true`, `rgb_order = false`, rotação 0, SPI a 27 MHz. 0.96" com `offset_x = 24`, `offset_y = 2`, `invert = false`, `rgb_order = false`, rotação 3 (deitada, 160x80), SPI a 16 MHz. As duas dividem o SPI2 (18/17) porque o SPI3 é do SD: a ESP32-S3 só tem esses dois SPI livres.
+- **Calibração (`t5_calibrar_telas`, 30/11):** 2.0" com `invert = true`, `rgb_order = false`, rotação 0, SPI a 27 MHz. 0.96" com `offset_x = 24`, `offset_y = 2`, `invert = false`, `rgb_order = false`, rotação 3 (deitada, 160x80), SPI a 16 MHz. Cada tela tem seus fios (2.0" no SPI2 18/17, 0.96" no SPI3 12/11): com os fios divididos, o reset de uma travava a outra. A ESP32-S3 só tem 2 controladores SPI livres, então a 0.96" e o SD usam o mesmo SPI3 com fios separados e revezam (LovyanGFX e a biblioteca SD usam a mesma trava). O `t10_placa_v_tudo` confere isso.
 
 ### Placa E (controle)
 ```

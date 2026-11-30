@@ -26,8 +26,10 @@ SPIClass spiSD(HSPI);        // barramento SPI só do cartão SD
 #include <LovyanGFX.hpp>
 
 // --- MATRIZ DE PINOS DA PLACA V ---------------------------------------------
-#define PINO_SCL   18   // SPI2 das duas telas (SCLK)
-#define PINO_SDA   17   // SPI2 das duas telas (MOSI)
+#define PINO_SCL   18   // tela 2.0": SPI2 só dela
+#define PINO_SDA   17
+#define T09_SCL    12   // tela 0.96": SPI3 só dela
+#define T09_SDA    11
 #define T20_CS     10
 #define T20_DC      9
 #define T20_RST     8
@@ -114,7 +116,7 @@ public:
       c.readable   = false;
       c.invert     = true;    // IPS: se as cores saírem invertidas, troque para false
       c.rgb_order  = false;   // se vermelho e azul trocarem, troque para true
-      c.bus_shared = true;    // divide o SPI com a outra tela (o SD tem SPI próprio)
+      c.bus_shared = false;   // SPI2 só da tela 2.0"
       _panel.config(c); }
     setPanel(&_panel);
   }
@@ -127,15 +129,15 @@ class TelaPequena : public lgfx::LGFX_Device {
 public:
   TelaPequena() {
     { auto c = _bus.config();
-      c.spi_host   = SPI2_HOST;
+      c.spi_host   = SPI3_HOST;
       c.spi_mode   = 0;
       c.freq_write = 16000000;   // 0.96": calibrada a 16 MHz
       c.freq_read  = 16000000;
       c.spi_3wire  = false;
       c.use_lock   = true;
       c.dma_channel = SPI_DMA_CH_AUTO;
-      c.pin_sclk = PINO_SCL;
-      c.pin_mosi = PINO_SDA;
+      c.pin_sclk = T09_SCL;
+      c.pin_mosi = T09_SDA;
       c.pin_miso = -1;
       c.pin_dc   = T09_DC;
       _bus.config(c);
@@ -153,7 +155,7 @@ public:
       c.readable   = false;
       c.invert     = false;
       c.rgb_order  = false;
-      c.bus_shared = true;
+      c.bus_shared = true;    // fios só dela (12/11), mas o controlador SPI3 é dividido com o SD
       _panel.config(c); }
     setPanel(&_panel);
   }
