@@ -415,7 +415,7 @@ Quando a trapaça é confirmada, aparece `O Ruido te viu..` no 16x2, com um som 
   - `altar.json`: o estado salvo no último altar. É para onde o jogador volta quando morre.
   - `atual.json`: salvo automaticamente ao entrar em cada sala. Serve só para **desligar o console e continuar depois** de onde parou.
 - **Altares** salvam o `altar.json` e recuperam a vida e a mana.
-- **Wi-Fi:** portal cativo; sem rede salva, a placa cria a rede `MIXTAPE-RPG` e abre uma página para digitar nome e senha. Lembrar de alinhar o canal do ESP-NOW.
+- **Wi-Fi (fica na CAIXA, decidido em 30/11):** portal cativo; sem rede salva, a CAIXA cria a rede `MIXTAPE-RPG` e abre uma página para digitar nome e senha, guardados na memória dela (Preferences), nunca no código. O ESP-NOW fica no AMP, no canal 1 fixo, então não precisa alinhar canal nenhum. Ver seção 17.
 
 ### 11.1 Morte (decidido)
 - O jogador volta ao **último altar**, com o estado de quando salvou lá.
@@ -765,3 +765,56 @@ NUNCA USAR: 6 a 11 (flash) · 1 e 3 (USB/Serial) · cuidado no boot: 0, 2, 12, 1
 | 🛒 | Capacitores de 100 µF e 100 nF | 4 de cada | perto da alimentação das telas e do amplificador, contra ruído |
 | ⏳ | Placa perfurada | 2 | para soldar a versão final no lugar da protoboard |
 | ⏳ | Fonte 12 V para o amplificador | 1 | opcional; soa melhor que 5 V. Só o GND é ligado nas placas |
+
+## 17. Papéis das placas, protocolo do fio e site (decidido em 30/11)
+
+### 17.1 Quem faz o quê
+| Placa | Cuida de |
+|---|---|
+| **AMP (Placa V, ESP32-S3)** | O jogo: lógica, as duas telas, RTC, saves, mapas e sprites no SD, e o **ESP-NOW com o PEDAL** |
+| **CAIXA (DevKit V1)** | **Todo o Wi-Fi** (portal, hora pela internet, site) e **todo o som** (música do SD + efeitos 8 bits, misturados) |
+| **PEDAL (Placa E)** | Botões, encoder, LCD, OLED, DHT11, buzzer e LED. Só lê e mostra: quem decide é o AMP |
+
+**Por que o ESP-NOW fica no AMP e não na CAIXA:** o Wi-Fi e o ESP-NOW usam o mesmo rádio e precisam estar no mesmo canal. A CAIXA segue o canal do roteador, que muda sozinho (já foi do 10 para o 1). No AMP o rádio está livre, o canal fica fixo e o botão vai direto para onde o jogo está, sem passar por intermediário.
+
+### 17.2 Som: música e efeitos ao mesmo tempo
+- A CAIXA **mistura** as duas fontes: a música (WAV do SD do AMP, ou trilha 8 bits gerada nela) continua tocando e o efeito (moeda, golpe, dano) toca **por cima**, sem pausar a música.
+- Saída = música × volume da música + efeitos × volume dos efeitos, limitada para não estourar.
+
+### 17.3 Protocolo único do fio AMP ↔ CAIXA
+Tudo passa no mesmo fio (921600 baud), sempre no formato de quadro do teste 8:
+`A5 5A | tipo | número | tamanho (2 bytes) | dados | verificação (XOR)`
+
+| Tipo | Direção | Dados | Para quê |
+|---|---|---|---|
+| `0x01` SOM | AMP → CAIXA | amostras 16 bits mono | pedaço da música do SD |
+| `0x02` INICIO | AMP → CAIXA | taxa (4 bytes) | começa uma música do SD |
+| `0x03` FIM | AMP → CAIXA | — | acabou o arquivo |
+| `0x04` VOLUME | AMP → CAIXA | música 0–10, efeitos 0–10 | volumes separados |
+| `0x05` PARAR | AMP → CAIXA | — | para a música na hora |
+| `0x10` EFEITO | AMP → CAIXA | número do efeito | efeito 8 bits gerado na CAIXA, por cima da música |
+| `0x11` TRILHA | AMP → CAIXA | número da trilha | música 8 bits gerada na CAIXA (sem SD) |
+| `0x12` RUIDO | AMP → CAIXA | nível 0–3 | som "corrompido" conforme a Corrupção |
+| `0x20` PEDIR_HORA | AMP → CAIXA | — | pede a hora da internet |
+| `0x21` PEDIR_REDE | AMP → CAIXA | — | pede o estado do Wi-Fi |
+| `0x81` CREDITO | CAIXA → AMP | quantos pedaços | substitui o "C" solto do teste 8 |
+| `0x82` HORA | CAIXA → AMP | hora Unix (4 bytes) + fuso | o AMP acerta o RTC e compara com o dele (anti-trapaça, 10.3) |
+| `0x83` REDE | CAIXA → AMP | estado, sinal, IP | mostrar ícone de Wi-Fi |
+| `0x84` MAPA | CAIXA → AMP | nome + pedaços do JSON | mapa novo baixado do site, o AMP grava em `/mapas` |
+
+Os tipos `0x01` a `0x05` já funcionam (teste 8). O resto entra em ordem: efeitos e mistura → hora → rede → mapas.
+
+### 17.4 Site (Netlify + Supabase)
+- **Netlify** hospeda o site; **Supabase** guarda os mapas e o progresso.
+- **Editor e gerador de mapas:** cria áreas no formato de `cartao_sd/mapas/area1.json`, confere as regras (17.5) e salva no Supabase. Depois, a CAIXA baixa pelo Wi-Fi e manda para o AMP (`0x84`).
+- **Diário do jogador:** a CAIXA envia o progresso (área, mortes, Corrupção, tempo de jogo) e o site mostra.
+- **Gerar mapas com IA:** fase 2. Precisa de uma chave de API guardada só numa função do Netlify (nunca no site nem nas placas) e tem custo por uso. O gerador sem IA (sorteio com regras) vem primeiro.
+- **Segurança:** as placas e o site usam só a chave pública (anon) do Supabase, com RLS ligado. A chave secreta (service_role) nunca sai do painel do Supabase.
+
+### 17.5 Regras de um mapa válido (o que o amp.ino aceita)
+- Grade 5 × 5: `x` de 0 a 4 e `y` de 0 a 4; no máximo uma sala por posição; até 25 salas (o código aceita até 32 ids).
+- `tipo`: `inicio`, `vazio`, `inimigo`, `bau`, `altar`, `porta`, `chave`, `chefe`. Exatamente 1 `inicio` e 1 `chefe`.
+- `saidas` com `n` (y−1), `s` (y+1), `l` (x+1), `o` (x−1), sempre nos dois sentidos e só para a sala vizinha.
+- Toda sala alcançável a partir do início. Uma `porta` com `"tranca": true` precisa de uma `chave` alcançável sem passar por ela.
+- `nome` até 23 letras; `texto` até 16 (cabe numa linha do LCD). **Sem acentos**: o LCD e as fontes não têm.
+
