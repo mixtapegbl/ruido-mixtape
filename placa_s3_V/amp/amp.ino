@@ -238,6 +238,10 @@ bool iniciarRadio() {
 
 // --- CARREGAR O MAPA -----------------------------------------------------------
 bool lerMapa(JsonDocument& doc) {
+  // limpa todas as posições antes: os ids do site pulam números (id = y*5 + x)
+  // e as posições vazias não podem guardar restos do mapa anterior
+  memset(salas, 0, sizeof(salas));
+  for (Sala& s : salas) for (int d = 0; d < 4; d++) s.saida[d] = -1;
   qtdSalas = 0;
   strlcpy(nomeArea, doc["nome"] | "Area", sizeof(nomeArea));
   salaInicio = doc["inicio"] | 0;
