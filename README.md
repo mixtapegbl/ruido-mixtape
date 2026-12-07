@@ -62,6 +62,6 @@ Matriz de pinos e MACs: `design.md`, seção 13.
 | `t9_rtc` | AMP | Relógio DS1302: lê a hora a cada segundo e acerta pelo Monitor |
 | `t10_placa_v_tudo` | AMP | As duas telas + SD + RTC juntos: confere se a 0.96" e o SD revezam o SPI3 sem erro |
 | `t11_mistura_envia` + `t11_mistura_toca` | AMP + CAIXA | Música do SD + efeitos 8 bits por cima, sem pausar a música (protocolo único) |
-| `t12_wifi_caixa` | CAIXA | Portal MIXTAPE-RPG para salvar a rede pelo celular e hora certa pela internet |
+| `t12_wifi_caixa` | CAIXA | Guarda até 5 redes, conecta na mais forte que conhece; portal MIXTAPE-RPG pelo celular (ou botão BOOT 3 s); hora pela internet |
 
 Os testes são independentes (cada um tem a sua cópia da Mensagem). O projeto usa `comum/mensagem.h`.
