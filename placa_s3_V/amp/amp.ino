@@ -36,7 +36,7 @@ SPIClass spiSD(HSPI);        // barramento SPI só do cartão SD
 #define T09_CS      6
 #define T09_DC      5
 #define T09_RST     4
-#define SD_SCK     15   // SD num SPI só dele (SPI3), separado das telas
+#define SD_SCK     15   // SD: fios só dele, controlador SPI3 dividido com a 0.96"
 #define SD_MOSI    16
 #define SD_MISO    13
 #define SD_CS      14
@@ -480,7 +480,15 @@ void setup() {
 
   // regra do t10: o SD entra no SPI3 ANTES da tela 0.96"
   spiSD.begin(SD_SCK, SD_MISO, SD_MOSI, SD_CS);
-  sdOk = SD.begin(SD_CS, spiSD, 20000000);
+  // tenta 20 MHz e, se falhar, mais devagar (igual ao t10)
+  const uint32_t freqsSD[] = { 20000000, 10000000, 4000000 };
+  for (uint32_t freq : freqsSD) {
+    sdOk = SD.begin(SD_CS, spiSD, freq);
+    if (sdOk) {
+      break;
+    }
+    SD.end();
+  }
   Serial.printf("[SD] %s\n", sdOk ? "OK" : "não montou");
 
   pequena.init(); pequena.setRotation(1); pequena.fillScreen(TFT_BLACK);   // deitada 160x80 (t5)
