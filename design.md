@@ -554,7 +554,12 @@ TELA 0.96" ST7735   (fios só dela; controlador SPI3, revezado com o SD)
   CS   -> GPIO 6
   DC   -> GPIO 5
   RES  -> GPIO 4
-  BLK  -> 3V3      (luz fixa)
+  BLK  -> GPIO 48  (luz com fade por PWM, teste 13, 21/12)
+
+BOTÃO DE TOQUE TTP223   (teste 13, 21/12: religar as telas quando não ligarem)
+  VCC  -> 3V3
+  GND  -> GND
+  I/O  -> GPIO 42  (HIGH enquanto encosta; não encostar ao ligar, ele se calibra nessa hora)
 
 MICRO SD   (fios só dele; controlador SPI3 = HSPI, revezado com a 0.96" · 20 MHz em 30/11)
   VCC  -> 5V ou 3V3 (5V se o módulo tiver regulador; 3V3 se não tiver)
@@ -577,9 +582,10 @@ RTC DS1302   (teste 9, 30/11)
   RST  -> GPIO 38
 
 LED ONBOARD (status da conexão)
-  -> GPIO 48
+  -> GPIO 48, o MESMO pino do BLK da 0.96" (21/12). O PWM da luz também chega no LED da placa,
+     então o código não usa mais o LED como aviso de status (o aviso vai para as telas).
 
-LIVRES: 1, 2, 7, 42, 47
+LIVRES: 1, 2, 7, 47
 NUNCA USAR: 0, 3, 19, 20, 26 a 32 (flash), 33 a 37 (PSRAM OPI), 43, 44, 45, 46
 ```
 - **Calibração (`t5_calibrar_telas`, 30/11):** 2.0" com `invert = true`, `rgb_order = false`, rotação 0. 0.96" (a nova, comprada em 30/11) com `offset_x = 26`, `offset_y = 1`, `invert = false`, `rgb_order = true`, rotação 1 (deitada, 160x80), SPI a 16 MHz. Cada tela tem seus fios (2.0" no SPI2 18/17, 0.96" no SPI3 12/11): com os fios divididos, o reset de uma travava a outra. A ESP32-S3 só tem 2 controladores SPI livres, então a 0.96" e o SD usam o mesmo SPI3 com fios separados e revezam. O `t10_placa_v_tudo` (30/11) passou com 0 erros no SD.
