@@ -40,7 +40,8 @@ SPIClass spiSD(HSPI);        // barramento SPI só do cartão SD
 #define SD_MOSI    16
 #define SD_MISO    13
 #define SD_CS      14
-#define LED_PLACA  48
+#define T09_BLK    48   // luz da 0.96" (PWM). É o mesmo pino do LED da placa: o LED não é mais usado
+#define BOTAO_TOQUE 42  // TTP223: um toque religa as duas telas (teste 13)
 #define SPI_FREQ_TELAS 16000000   // 2.0": 16 MHz (a 27 MHz deu ruído; regra do t10)
 
 #include "../../comum/mensagem.h"   // Mensagem, MACs e canal do rádio
@@ -107,6 +108,7 @@ public:
 class TelaPequena : public lgfx::LGFX_Device {
   lgfx::Panel_ST7735S _panel;
   lgfx::Bus_SPI       _bus;
+  lgfx::Light_PWM     _luz;
 public:
   TelaPequena() {
     { auto c = _bus.config();
@@ -131,13 +133,20 @@ public:
       c.panel_height  = 160;
       c.memory_width  = 132;
       c.memory_height = 162;
-      c.offset_x = 26;        // tela 0.96" nova (30/11), valores do t5
-      c.offset_y = 1;
+      c.offset_x = 24;        // calibrado em 21/12 (teste 13, rotação 3)
+      c.offset_y = 2;
       c.readable   = false;
       c.invert     = false;
       c.rgb_order  = true;
       c.bus_shared = true;    // fios só dela (12/11), mas o controlador SPI3 é dividido com o SD
       _panel.config(c); }
+    { auto c = _luz.config();
+      c.pin_bl = T09_BLK;
+      c.invert = false;
+      c.freq = 12000;
+      c.pwm_channel = 7;
+      _luz.config(c);
+      _panel.setLight(&_luz); }
     setPanel(&_panel);
   }
 };
@@ -189,7 +198,6 @@ volatile uint8_t filaIni = 0, filaFim = 0;
 portMUX_TYPE trava = portMUX_INITIALIZER_UNLOCKED;
 volatile uint32_t ultimoContatoE = 0;
 
-void ledPlaca(uint8_t r, uint8_t g, uint8_t b) { rgbLedWrite(LED_PLACA, r, g, b); }
 
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 0)
 void aoEnviar(const esp_now_send_info_t* info, esp_now_send_status_t status) {}
@@ -467,8 +475,10 @@ void desenharStatus() {
 // ----------------------------------------------------------------------------
 void setup() {
   Serial.begin(115200);
-  delay(800);
-  ledPlaca(0, 0, 40);
+  // espera a energia firmar antes de falar com as telas (na bateria elas não ligavam).
+  // Se ainda falhar, um toque no botão (GPIO 42) religa as duas.
+  delay(1500);
+  pinMode(BOTAO_TOQUE, INPUT_PULLDOWN);   // se o fio do I/O soltar, lê LOW em vez de ruído
 
   // regra do t10: todos os CS em HIGH antes de ligar qualquer coisa
   pinMode(T20_CS, OUTPUT); digitalWrite(T20_CS, HIGH);
@@ -491,7 +501,10 @@ void setup() {
   }
   Serial.printf("[SD] %s\n", sdOk ? "OK" : "não montou");
 
-  pequena.init(); pequena.setRotation(1); pequena.fillScreen(TFT_BLACK);   // deitada 160x80 (t5)
+  pequena.init();
+  pequena.setRotation(3);                 // deitada 160x80 (calibrado em 21/12)
+  pequena.setBrightness(255);
+  pequena.fillScreen(TFT_BLACK);
 
   carregarMapa();
   recomecar();
@@ -500,12 +513,35 @@ void setup() {
   Serial.printf("[RADIO] ESP-NOW %s\n", ok ? "OK" : "FALHOU");
   desenharMapa();
   desenharStatus();
-  ledPlaca(40, 0, 0);
+}
+
+// Botão de toque: religa as duas telas do zero (para quando elas não ligam na bateria)
+void reiniciarTelas() {
+  Serial.println("[TELAS] Botao: reiniciando as duas telas");
+  grande.init();
+  grande.setRotation(0);
+  pequena.init();
+  pequena.setRotation(3);
+  pequena.setBrightness(255);
+  pequena.fillScreen(TFT_BLACK);
+  desenharMapa();
+  desenharStatus();
+}
+
+void lerBotaoToque() {
+  static bool antes = false;
+  bool tocando = digitalRead(BOTAO_TOQUE) == HIGH;   // TTP223: HIGH enquanto encosta
+  if (tocando && !antes) {
+    reiniciarTelas();
+  }
+  antes = tocando;
 }
 
 void loop() {
   uint32_t agora = millis();
   bool mudou = false;
+
+  lerBotaoToque();
 
   Mensagem m;
   while (pegarDaFila(m)) {
@@ -531,7 +567,6 @@ void loop() {
   bool conectado = ultimoContatoE && (agora - ultimoContatoE < 3000);
   if (conectado != conectadoAntes) {
     conectadoAntes = conectado;
-    ledPlaca(conectado ? 0 : 40, conectado ? 40 : 0, 0);
     Serial.println(conectado ? "== Placa E CONECTADA ==" : "== Placa E SEM SINAL ==");
     if (conectado) mudou = true;            // manda o LCD atual assim que conectar
   }
