@@ -19,6 +19,7 @@
 //
 // Monitor Serial do AMP (115200):
 //   1 = /som/teste_leve.wav   2 = /som/teste.wav   3 = /som/musica.wav   s = para a música
+//   4 = /som/fabrica.wav (Área 1, exploração)   5 = /som/chefe.wav (Área 1, chefe)
 //   g = golpe  c = crítico  d = dano  m = moeda  a = altar   (efeitos, por cima da música)
 //   + / - = volume da música      ] / [ = volume dos efeitos      i = situação   h = ajuda
 //
@@ -208,6 +209,7 @@ void situacao() {
 void ajuda() {
   Serial.println();
   Serial.println("1 = /som/teste_leve.wav   2 = /som/teste.wav   3 = /som/musica.wav   s = parar");
+  Serial.println("4 = /som/fabrica.wav   5 = /som/chefe.wav   (trilhas da Area 1)");
   Serial.println("g golpe  c critico  d dano  m moeda  a altar  (efeitos)");
   Serial.println("+ / - = volume da musica   ] / [ = volume dos efeitos   i = situação   h = ajuda");
   Serial.printf ("Volume: musica %d/10 · efeitos %d/10\n", volumeMusica, volumeEfeitos);
@@ -237,6 +239,8 @@ void setup() {
     Serial.printf("/som/teste_leve.wav: %s\n", SD.exists("/som/teste_leve.wav") ? "encontrado" : "NÃO encontrado");
     Serial.printf("/som/teste.wav:      %s\n", SD.exists("/som/teste.wav") ? "encontrado" : "NÃO encontrado");
     Serial.printf("/som/musica.wav:     %s\n", SD.exists("/som/musica.wav") ? "encontrado" : "NÃO encontrado");
+    Serial.printf("/som/fabrica.wav:    %s\n", SD.exists("/som/fabrica.wav") ? "encontrado" : "NÃO encontrado");
+    Serial.printf("/som/chefe.wav:      %s\n", SD.exists("/som/chefe.wav") ? "encontrado" : "NÃO encontrado");
     led(0, 40, 0);
   }
   ajuda();
@@ -256,6 +260,8 @@ void loop() {
       case '1': iniciar("/som/teste_leve.wav"); break;
       case '2': iniciar("/som/teste.wav"); break;
       case '3': iniciar("/som/musica.wav"); break;
+      case '4': iniciar("/som/fabrica.wav"); break;
+      case '5': iniciar("/som/chefe.wav"); break;
       case 's': parar(true); Serial.println("> Parado"); break;
       case '+': if (volumeMusica < 10) volumeMusica++; enviarVolume(); Serial.printf("> Volume da musica: %d/10\n", volumeMusica); break;
       case '-': if (volumeMusica > 0) volumeMusica--;  enviarVolume(); Serial.printf("> Volume da musica: %d/10\n", volumeMusica); break;

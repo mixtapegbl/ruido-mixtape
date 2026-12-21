@@ -14,5 +14,10 @@
 | ESP32 Arduino core (ESP-NOW, I2S, SD) | Espressif | Rádio, áudio e cartão SD |
 
 ## Arte e música
+| Arquivo | Autor | Licença |
+|---|---|---|
+| `som/fabrica.wav` (Área 1, exploração) | trilha original do projeto, gerada por `ferramentas/audio/compor_fabrica.py` | própria (MIXTAPE) |
+| `som/chefe.wav` (Área 1, chefe) | trilha original do projeto, gerada por `ferramentas/audio/compor_fabrica.py` | própria (MIXTAPE) |
+
 Ainda nenhum material de terceiros no jogo.
 Ao usar um pacote (itch.io, OpenGameArt, Kenney...), anote aqui: nome, autor, link e licença (CC0, CC-BY...).
