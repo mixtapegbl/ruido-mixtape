@@ -1,17 +1,174 @@
 {
   "area": 1,
   "nome": "Fabrica",
-  "inicio": 0,
   "salas": [
-    { "id": 0, "x": 2, "y": 4, "tipo": "inicio",  "nome": "Linha de montagem", "texto": "Esteira parada",   "saidas": { "n": 1 } },
-    { "id": 1, "x": 2, "y": 3, "tipo": "vazio",   "nome": "Corredor de graxa", "texto": "Cheiro de oleo",   "saidas": { "s": 0, "o": 2, "l": 3, "n": 5 } },
-    { "id": 2, "x": 1, "y": 3, "tipo": "inimigo", "nome": "Deposito",          "texto": "Rato-Fio a vista", "saidas": { "l": 1, "n": 4 } },
-    { "id": 3, "x": 3, "y": 3, "tipo": "bau",     "nome": "Almoxarifado",      "texto": "Um bau velho",     "saidas": { "o": 1 } },
-    { "id": 4, "x": 1, "y": 2, "tipo": "altar",   "nome": "Capela do turno",   "texto": "Altar de sucata",  "saidas": { "s": 2, "n": 6 } },
-    { "id": 5, "x": 2, "y": 2, "tipo": "porta",   "nome": "Portao de carga",   "texto": "Portao aberto",    "saidas": { "s": 1, "n": 7 }, "tranca": true },
-    { "id": 6, "x": 1, "y": 1, "tipo": "chave",   "nome": "Vestiario",         "texto": "Armario aberto",   "saidas": { "s": 4 } },
-    { "id": 7, "x": 2, "y": 1, "tipo": "vazio",   "nome": "Esteira norte",     "texto": "Vozes ao norte..", "saidas": { "s": 5, "n": 8, "l": 9 } },
-    { "id": 8, "x": 2, "y": 0, "tipo": "chefe",   "nome": "Sala da Esteira",   "texto": "ESTEIRA-MAE!",     "saidas": { "s": 7 } },
-    { "id": 9, "x": 3, "y": 1, "tipo": "inimigo", "nome": "Prensas",           "texto": "Prensa Viva!",     "saidas": { "o": 7 } }
-  ]
+    {
+      "x": 0,
+      "y": 1,
+      "id": 5,
+      "nome": "Nucleo da fabrica",
+      "tipo": "chefe",
+      "texto": "RUIDO ENSURDECE",
+      "saidas": {
+        "l": 6
+      }
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "id": 6,
+      "nome": "Porta corta-fogo",
+      "tipo": "porta",
+      "texto": "Trava pesada",
+      "saidas": {
+        "o": 5,
+        "s": 11
+      },
+      "tranca": true
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "id": 11,
+      "nome": "Armario do turno",
+      "tipo": "bau",
+      "texto": "Tampa amassada",
+      "saidas": {
+        "n": 6,
+        "s": 16
+      }
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "id": 12,
+      "nome": "Quadro de chaves",
+      "tipo": "chave",
+      "texto": "Molho de chaves",
+      "saidas": {
+        "s": 17
+      }
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "id": 13,
+      "nome": "Santuario de pecas",
+      "tipo": "altar",
+      "texto": "Velas acesas",
+      "saidas": {
+        "s": 18
+      }
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "id": 15,
+      "nome": "Passarela de ferro",
+      "tipo": "vazio",
+      "texto": "Poeira no ar",
+      "saidas": {
+        "l": 16,
+        "s": 20
+      }
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "id": 16,
+      "nome": "Escada de servico",
+      "tipo": "vazio",
+      "texto": "Eco metalico",
+      "saidas": {
+        "l": 17,
+        "n": 11,
+        "o": 15,
+        "s": 21
+      }
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "id": 17,
+      "nome": "Sala de controle",
+      "tipo": "vazio",
+      "texto": "Silencio pesado",
+      "saidas": {
+        "l": 18,
+        "n": 12,
+        "o": 16,
+        "s": 22
+      }
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "id": 18,
+      "nome": "Camara fria",
+      "tipo": "inimigo",
+      "texto": "Algo se mexe",
+      "saidas": {
+        "n": 13,
+        "o": 17
+      }
+    },
+    {
+      "x": 0,
+      "y": 4,
+      "id": 20,
+      "nome": "Caixa de ferramentas",
+      "tipo": "bau",
+      "texto": "Cadeado velho",
+      "saidas": {
+        "n": 15
+      }
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "id": 21,
+      "nome": "Galpao escuro",
+      "tipo": "vazio",
+      "texto": "Eco metalico",
+      "saidas": {
+        "n": 16
+      }
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "id": 22,
+      "nome": "Vestiario sujo",
+      "tipo": "inicio",
+      "texto": "Luz piscando",
+      "saidas": {
+        "l": 23,
+        "n": 17
+      }
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "id": 23,
+      "nome": "Refeitorio vazio",
+      "tipo": "vazio",
+      "texto": "Eco metalico",
+      "saidas": {
+        "l": 24,
+        "o": 22
+      }
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "id": 24,
+      "nome": "Esteira enferrujada",
+      "tipo": "vazio",
+      "texto": "Pingos no teto",
+      "saidas": {
+        "o": 23
+      }
+    }
+  ],
+  "inicio": 22
 }
