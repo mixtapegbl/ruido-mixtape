@@ -4,7 +4,7 @@
 import os
 import sys
 import numpy as np
-from pincel import Tela
+from pincel import S, Tela, cor
 
 
 def rato_fio():
@@ -707,15 +707,48 @@ def ouvinte_sem_rosto():
 
 
 def ultima_transmissao():
+    # uma torre de TV onde ficou presa a última plateia: eles ainda tentam sair pelo vidro
     t = Tela(232, 174, 139)
-    # antenas tortas
-    for q in ([(104, 26), (84, 10), (70, 2)], [(126, 26), (150, 12), (160, 3)], [(52, 48), (34, 32), (38, 18)], [(186, 46), (204, 30), (198, 14)]):
-        t.pinta(t.tubo(q, 4, 2.4, 0.5), "ferro", 2, 0.3, molhado=0.7)
-        t.pinta(t.elipse(*q[-1], 3.4), "bronze", 2.5, 0.3, molhado=0.9)
-    # carne que junta as televisões
-    c = t.pinta(t.forma([(24, 66), (56, 44), (90, 26), (142, 26), (178, 42), (210, 66), (216, 116), (204, 160), (150, 172), (80, 172), (28, 160), (16, 116)], 5), "podre", 36, 1.5, 4, molhado=0.6, manchas=1, cor_mancha="#5a1018")
-    t.veias(c, 40, "#1c0818")
-    t.feridas(c, 9, 5)
+
+    def mao(x, y, k, giro, rampa="morta", aberta=1.0, luz=0.0):
+        # palma e cinco dedos compridos demais, com as juntas inchadas
+        g = np.radians(giro)
+        R = lambda a, b: (x + (a * np.cos(g) - b * np.sin(g)) * k, y + (a * np.sin(g) + b * np.cos(g)) * k)
+        t.pinta(t.forma([R(-5, 2), R(-6, -5), R(0, -8), R(6, -6), R(5, 2), R(0, 5)], 0.6), rampa, 4 * k, 1.0, 2, luz=luz, molhado=0.4, manchas=0.8, cor_mancha="#2a0c10")
+        for n, (a, c) in enumerate(((-38, 14), (-15, 21), (2, 23), (18, 20), (52, 13))):
+            r = np.radians(a * aberta)
+            b0 = (-5 + n * 2.6, -5 if n < 4 else -2)
+            p1 = (b0[0] + np.sin(r) * c * 0.5, b0[1] - np.cos(r) * c * 0.5)
+            r2 = r * 0.55
+            p2 = (p1[0] + np.sin(r2) * c * 0.55, p1[1] - np.cos(r2) * c * 0.55)
+            t.pinta(t.tubo([R(*b0), R(*p1), R(*p2)], 4.0 * k, 2.2 * k, 0.3), rampa, 1.8 * k, 0.6, 2, luz=luz, molhado=0.4, sombra=0.7)
+            t.pinta(t.elipse(*R(*p1), 2.4 * k), rampa, 2 * k, 0.4, luz=luz + 0.04, molhado=0.5, sombra=0.4)
+            t.pinta(t.tubo([R(*p2), R(p2[0] + np.sin(r2) * 5, p2[1] - np.cos(r2) * 5)], 2.4 * k, 0.8, lisa=False), "dente", 1.2, 0.2, luz=-0.05, molhado=0.7, sombra=0.4)
+
+    # a torre de transmissão
+    for a, b in (((66, 174), (108, 0)), ((166, 174), (124, 0)), ((92, 174), (113, 0)), ((140, 174), (119, 0))):
+        t.pinta(t.tubo([a, b], 5, 3, lisa=False), "ferrugem", 2.4, 0.8, luz=-0.10, molhado=0.3)
+    for i in range(9):
+        y = 6 + i * 19
+        l, r = 108 - (y / 174) * 42, 124 + (y / 174) * 42
+        t.pinta(t.tubo([(l, y), (r, y + 13)], 2.4, 2.4, lisa=False), "ferrugem", 1.4, 0.6, luz=-0.14, sombra=0.4)
+        t.pinta(t.tubo([(r, y), (l, y + 13)], 2.4, 2.4, lisa=False), "ferrugem", 1.4, 0.6, luz=-0.14, sombra=0.4)
+
+    # espinha e costelas: a torre virou um corpo e segura as televisões
+    for i in range(7):
+        y = 34 + i * 19
+        w = 104 - abs(i - 3) * 7
+        for lado in (-1, 1):
+            q = [(116, y), (116 + lado * w * 0.55, y - 14), (116 + lado * w, y + 4), (116 + lado * w * 0.92, y + 24), (116 + lado * w * 0.66, y + 32)]
+            t.pinta(t.tubo(q, 7, 2.6, 0.9), "osso", 3, 1.0, 2.5, luz=-0.05, molhado=0.25, manchas=0.9, cor_mancha="#4a1610", sombra=0.8)
+    # carne velha esticada entre as peças
+    c = t.pinta(t.forma([(34, 74), (62, 52), (96, 34), (136, 34), (170, 52), (198, 74), (204, 112), (188, 148), (150, 162), (116, 166), (82, 162), (44, 148), (28, 112)], 6), "podre", 30, 1.6, 4, luz=-0.06, molhado=0.5, manchas=1.1, cor_mancha="#4a0f16")
+    t.veias(c, 44, "#1c0818")
+    t.feridas(c, 12, 5)
+    for i in range(16):
+        a = t.rng.uniform(-1, 1)
+        x = 116 + a * 80
+        t.pinta(t.tubo([(x, 150), (x + t.rng.normal(0, 5), 160), (x + t.rng.normal(0, 9), 174)], 3.4, 2.2, 0.6), ("gengiva", "couro", "vinho")[i % 3], 1.8, 0.5, molhado=1.0, sombra=0.6)
 
     def tv(x, y, w, h, giro, caixa, cor_tela):
         g = np.radians(giro)
@@ -727,58 +760,123 @@ def ultima_transmissao():
         t.mistura(dentro, cor_tela, 1.0, 0.4)
         return dentro, R
 
-    def chiado(m, forca=0.8):
+    def chiado(m, claro="#b8d0d4", forca=0.55):
         n = t.rng.random((t.H // 3 + 1, t.W // 5 + 1)).repeat(3, 0).repeat(5, 1)[:t.H, :t.W]
+        k = cor(claro)
         for i in range(3):
-            t.cor[..., i] = np.where(m & (n > 0.5), t.cor[..., i] * (1 - forca) + forca * (n * 1.3 - 0.45), t.cor[..., i])
+            t.cor[..., i] = np.where(m, t.cor[..., i] * (1 - forca * n) + k[i] * forca * n, t.cor[..., i])
 
-    def linhas(m):
+    def linhas(m, f=0.40):
         faixa = np.zeros((t.H, t.W), bool)
         faixa[::6] = faixa[1::6] = True
-        t.mistura(m & faixa, "#000000", 0.45)
-    m, R = tv(42, 88, 27, 23, -9, "couro", "#26343a")
-    chiado(m)
-    linhas(m)
-    m, R = tv(192, 92, 26, 22, 8, "bronze", "#30060a")
-    t.pinta(t.forma([R(-14, -4), R(0, -9), R(14, -4), R(10, 8), R(0, 12), R(-10, 8)], 1), "goela", 5, 0.6, luz=-0.1, sombra=0)
-    t.fileira([R(-13, -4), R(0, -8), R(13, -4)], 7, 8, 4, falta=0.05)
-    t.fileira([R(-9, 7), R(0, 11), R(9, 7)], 5, 7, 4, para_baixo=False, falta=0.05)
-    linhas(m)
-    m, R = tv(48, 140, 25, 20, 7, "plastico", "#3c2c08")
-    t.olho(*R(-7, -1), 7, "#d8a010", "redonda", olha=(0.5, -0.2))
-    t.olho(*R(10, 1), 6, "#d8a010", "redonda", olha=(0.5, -0.2))
-    linhas(m)
-    m, R = tv(186, 142, 26, 20, -6, "couro", "#1c2a30")
-    chiado(m)
-    for a in (-10, 9):
-        t.mistura(t.elipse(*R(a, -4), 4, 5), "#000000", 0.95, 0.6)
-    t.mistura(t.elipse(*R(0, 8), 9, 4), "#000000", 0.95, 0.6)
-    linhas(m)
-    # a televisão do meio
-    m, R = tv(116, 80, 50, 44, 2, "bronze", "#3a0408")
-    t.pinta(t.elipse(116, 78, 34, 28, 0, 2), "gengiva", 6, 1.2, 2, molhado=1, sombra=0.2)
-    t.olho(116, 78, 25, "#d02808", "fenda", olha=(0, 0.1))
-    t.brilho(116, 78, 46, "#ff3010", 0.35)
-    linhas(m)
-    for q in ([(74, 52), (92, 66), (86, 78), (100, 88)], [(158, 104), (142, 94), (146, 84)]):
-        t.linha(q, "#e8f4f8", 1.3, 0.6, 0.85)
-    for i, x in enumerate((84, 98, 134, 148)):
-        t.pinta(t.elipse(x, 119, 4), "ferro", 3, 0.3, molhado=0.7)
-    # boca embaixo da televisão do meio
-    t.pinta(t.forma([(70, 130), (92, 124), (116, 127), (142, 124), (164, 130), (160, 152), (142, 166), (116, 170), (90, 166), (74, 152)], 2.5), "gengiva", 7, 1.4, 2.5, molhado=1)
-    t.pinta(t.forma([(78, 134), (96, 130), (116, 132), (136, 130), (156, 134), (152, 150), (136, 160), (116, 163), (96, 160), (82, 150)], 2), "goela", 14, 0.9, luz=-0.1)
-    t.fileira([(78, 133), (96, 130), (116, 133), (136, 130), (156, 133)], 14, 18, 8, falta=0.06)
-    t.fileira([(84, 152), (98, 160), (116, 163), (134, 160), (150, 152)], 11, 15, 7.5, para_baixo=False, falta=0.08)
-    for x, y, h in ((88, 150, 20), (104, 150, 22), (128, 152, 20), (144, 148, 24)):
-        t.baba(x, y, h, 2.4)
-    # cabos que são braços
-    for lado in (-1, 1):
-        X = lambda v: 116 + lado * v
-        for k, q in enumerate(([(X(88), 116), (X(110), 126), (X(106), 150), (X(98), 166)], [(X(84), 122), (X(98), 138), (X(90), 158), (X(80), 170)])):
-            t.pinta(t.tubo(q, 9, 5, 1), "plastico" if k else "gengiva", 4, 0.7, 2, luz=0.04, molhado=0.9)
-        t.pinta(t.forma([(X(92), 160), (X(104), 160), (X(105), 172), (X(91), 172)], 0.5, lisa=False), "ferro", 4, 0.4, molhado=0.6)
-    for x, y, r in ((86, 34, 5), (146, 36, 6), (18, 118, 4), (212, 118, 5)):
-        t.olho(x, y, r, "#d8a010", "redonda", "podre", olha=(0.1, 0.4))
+        t.mistura(m & faixa, "#000000", f)
+
+    def penumbra(m, x, y, rx, ry, f=0.85):
+        # a luz da tela morre nas bordas
+        yy, xx = np.mgrid[0:t.H, 0:t.W]
+        d = np.clip(((xx / S - x) / rx) ** 2 + ((yy / S - y) / ry) ** 2, 0, 1) ** 1.1
+        for i in range(3):
+            t.cor[..., i] = np.where(m, t.cor[..., i] * (1 - f * d), t.cor[..., i])
+
+    def dedos(h, x, y, k, giros, tamanhos, alto):
+        # cinco dedos apertados contra o vidro: a ponta achata e marca mais
+        for a, c in zip(giros, tamanhos):
+            r = np.radians(a)
+            for q in np.arange(5, c, 1.0):
+                h = np.maximum(h, t.bolha(x + np.cos(r) * q * k, y + np.sin(r) * q * k, 2.3 * k, 2.3 * k, alto * (0.72 + 0.10 * np.cos(q * 0.9))))
+            h = np.maximum(h, t.bolha(x + np.cos(r) * c * k, y + np.sin(r) * c * k, 3.0 * k, 3.2 * k, alto))
+        return h
+
+    def buraco(x, y, rx, ry, giro=0):
+        t.mistura(t.elipse(x, y, rx * 1.25, ry * 1.25, giro), "#0a0c10", 0.6, 1.4)
+        t.mistura(t.elipse(x, y, rx, ry, giro), "#000000", 1, 0.7)
+
+    # em cima, à esquerda: alguém empurra o vidro com as duas mãos
+    m, R = tv(44, 72, 28, 24, -9, "couro", "#7d9a9e")
+    h = np.zeros((t.H, t.W))
+    for a, s in ((-9, -1), (9, 1)):
+        h = np.maximum(h, t.bolha(*R(a, 4), 6, 6, 6))
+        px, py = R(a, 4)
+        h = dedos(h, px, py, 0.86, [-99 + (d - 2) * 20 * -s + s * 4 for d in range(5)], (12, 16, 17, 16, 13), 4.6)
+    chiado(m, forca=0.35)
+    t.relevo(m, h, 1.5)
+    penumbra(m, *R(0, 0), 24, 20, 0.8)
+    linhas(m, 0.3)
+    # em cima, à direita: as barras de cor, e alguém parado perto demais da câmera
+    m, R = tv(188, 74, 27, 23, 8, "bronze", "#101010")
+    for i, k in enumerate(("#c8c8b8", "#c0b020", "#20a8a8", "#28a030", "#a82890", "#b02018", "#2030a0")):
+        a = -20 + i * 5.7
+        t.mistura(t.forma([R(a, -19), R(a + 5.8, -19), R(a + 5.8, 19), R(a, 19)], lisa=False) & m, k, 0.9, 0.3)
+    t.mistura(t.forma([R(-13, 20), R(-12, 8), R(-5, 3), R(-7, -4), R(-5, -11), R(1, -14), R(7, -11), R(8, -4), R(6, 3), R(13, 8), R(14, 20)], 0.8) & m, "#040304", 1, 0.8)
+    linhas(m, 0.45)
+    # embaixo, à direita: um rosto gritando na estática
+    m, R = tv(190, 128, 28, 23, -7, "couro", "#6f8a90")
+    fx, fy = R(0, 0)
+    chiado(m, forca=0.4)
+    t.relevo(m, t.rosto_gritando(fx, fy, 0.86), 1.5)
+    penumbra(m, fx - 1, fy, 21, 20, 0.95)
+    buraco(fx - 5, fy - 3, 2.8, 2.6)
+    buraco(fx + 5, fy - 3, 2.8, 2.6)
+    buraco(fx, fy + 9, 3.6, 5.4)
+    linhas(m, 0.35)
+    # embaixo, à esquerda: o vidro já quebrou, e um braço saiu
+    m, R = tv(44, 126, 28, 23, 7, "plastico", "#050305")
+    for q in ([(-19, -14), (-8, -13), (-12, -4)], [(-3, -16), (6, -16), (3, -7)], [(12, -14), (19, -12), (13, -4)], [(-20, 4), (-19, 13), (-10, 13)], [(8, 14), (19, 12), (18, 3)], [(-6, 16), (4, 16), (0, 9)]):
+        t.pinta(t.forma([R(*p) for p in q], lisa=False), "porcelana", 3, 0.1, luz=-0.10, molhado=1.1, sombra=0.5)
+
+    # a televisão do meio: a tela virou pele, e ele está vindo
+    m, R = tv(116, 82, 54, 48, 2, "bronze", "#7f9da2")
+    chiado(m, forca=0.42)
+    h = t.rosto_gritando(116, 76, 1.75)
+    for s in (-1, 1):                                    # as mãos, uma de cada lado do rosto
+        X = lambda v: 116 + s * v
+        h = np.maximum(h, t.bolha(X(29), 92, 6.4, 7, 8))
+        h = dedos(h, X(29), 91, 1.0, [-90 + s * (d - 1.6) * 17 for d in range(5)], (15, 21, 22, 19, 12), 6.0)
+    t.relevo(m, h, 1.55)
+    penumbra(m, 116, 80, 45, 42, 0.92)
+    # pregas da tela esticada, saindo do rosto
+    for a in range(0, 360, 24):
+        r = np.radians(a + 8)
+        t.linha([(116 + np.cos(r) * 26, 77 + np.sin(r) * 33), (116 + np.cos(r) * 44, 80 + np.sin(r) * 42)], "#1c282c", 1.4, 0.5, 0.45, 0.6)
+    for x in (106.4, 125.6):
+        buraco(x, 70, 5.4, 5.6, 14 if x < 116 else -14)
+        t.linha([(x, 74), (x + (-1.4 if x < 116 else 1.4), 84), (x + (-1 if x < 116 else 1), 96)], "#05080a", 2.4, 0.8, 0.8, 0.7)
+    buraco(116, 97, 7.6, 13.4)
+    # a tela rasga nos cantos da boca, como pele
+    for x0, x1, y in ((109, 113, 88), (123, 119.5, 91), (109.4, 112.6, 104), (122.6, 120, 103)):
+        t.linha([(x0, y - 2), (x1, y + 1), (x0, y + 5)], "#8aa4a8", 1.5, 0.5, 0.8, 0.2)
+    linhas(m, 0.30)
+    # o vidro trincado em volta e o sangue que vaza por baixo da moldura
+    for q in ([(78, 52), (90, 58), (88, 68), (97, 74)], [(154, 52), (143, 60), (147, 70), (136, 74)], [(80, 112), (90, 106), (88, 98)], [(152, 112), (142, 108), (146, 98)], [(116, 48), (112, 54), (119, 58)]):
+        t.linha([(a + 0.9, b + 0.9) for a, b in q], "#04080a", 1.8, 0.8, 0.8, lisa=False)
+        t.linha(q, "#f2fcff", 1.2, 0.5, 0.95, lisa=False)
+    for x, y, k in ((92, 118, 34), (103, 120, 26), (116, 121, 44), (131, 120, 30), (143, 118, 38)):
+        t.escorre(x, y, k, "#5c060a", 4, 0.95)
+        t.pinta(t.tubo([(x, y), (x + 0.6, y + k * 0.6)], 2.8, 1.4), "gengiva", 1.4, 0.2, luz=-0.10, molhado=1.3, sombra=0.3)
+    t.brilho(116, 78, 66, "#8fd0dc", 0.20)
+
+    # os braços: compridos demais, saem de trás da moldura e se apoiam no chão
+    for s in (-1, 1):
+        X = lambda v: 116 + s * v
+        q = [(X(50), 104), (X(74), 112), (X(98), 96), (X(107), 122), (X(96), 152)]
+        t.pinta(t.tubo(q[:3], 11, 8, 1.4), "morta", 5, 1.3, 2.5, molhado=0.4, manchas=1, cor_mancha="#2c0c12", sombra=1)
+        t.pinta(t.tubo(q[2:], 8, 6, 1.2), "morta", 4, 1.2, 2.5, molhado=0.4, manchas=1, cor_mancha="#2c0c12", sombra=1)
+        t.pinta(t.elipse(X(98), 97, 7, 6.4, 0, 1), "morta", 5, 1.2, 2, luz=0.03, molhado=0.5)
+        t.costura([(X(60), 104), (X(64), 114)], passo=4)
+        mao(X(94), 154, 1.05, 180 + s * 14, luz=0.04, aberta=1.15)
+    # o braço que saiu pela tela quebrada, esticado na sua direção
+    t.pinta(t.tubo([(44, 128), (58, 134), (74, 146)], 10, 8, 1.2), "pele", 4, 1.2, 2.5, molhado=0.6, manchas=1.2, cor_mancha="#6b0c14", sombra=1)
+    t.mistura(t.elipse(48, 129, 8, 6, torto=2), "#5c060a", 0.7, 1)
+    mao(80, 150, 1.3, 128, rampa="pele", luz=0.05, aberta=1.25)
+
+    # no alto, a luz de aviso da torre e as antenas de osso
+    for s in (-1, 1):
+        X = lambda v: 116 + s * v
+        t.pinta(t.tubo([(X(16), 36), (X(34), 18), (X(30), 8), (X(52), 2)], 5, 1.8, 0.7), "osso", 2.4, 0.8, luz=0.02, molhado=0.3, manchas=0.7, cor_mancha="#3a1410")
+        t.pinta(t.elipse(X(34), 17, 3.6, 3.2), "osso", 3, 0.6, luz=0.04)
+    t.pinta(t.elipse(116, 8, 5, 6), "vinho", 4, 0.2, luz=0.12, molhado=1.3)
+    t.mistura(t.elipse(115, 6.6, 2.2, 2.8), "#ffb0a0", 0.9, 0.5)
+    t.brilho(116, 8, 40, "#ff1808", 0.55)
     return t.imagem()
 
 
