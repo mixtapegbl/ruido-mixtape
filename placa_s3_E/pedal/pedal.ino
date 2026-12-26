@@ -14,8 +14,8 @@
 //   pedal.ino       botões, rádio e OLED
 //   lcd.h           o LCD 16x2 como telinha de pontos
 //   animacoes.h     as animações do LCD
-//   luz.h           os dois LDR (ligue segurando MENU para ensinar)
-//   minha_luz.h     a média e o valor dos LDR (feito pelo Gabriel)
+//   luz.h           os dois LDR: luz do quarto e a sua mão
+//   minha_luz.h     o valor dos LDR, de 0 a 4095, e os dois limites
 // ============================================================================
 
 #include <WiFi.h>
@@ -35,7 +35,7 @@
 #define BTN_BAIXO   4
 #define BTN_OK      5
 #define BTN_VOLTAR  6
-// DHT11: pino 7. Se os LDR foram ensinados (luz.h), ele passa para o 15
+// LDR 1 no 7, LDR 2 no 3 e DHT11 no 15: em luz.h
 #define ENC_A      10   // EC11: pino da ponta (lado de 3 pinos)
 #define ENC_B      11   // EC11: pino da outra ponta
 #define ENC_SW     12   // EC11: um dos 2 pinos do botão (o outro vai no GND)
@@ -58,7 +58,7 @@ Lcd lcd;
 bool lcdOk = false;
 Adafruit_SSD1306 oled(128, 64, &Wire, -1);   // endereço 0x3C
 bool oledOk = false;
-DHT* dht = nullptr;                         // o pino depende dos LDR: escolhido no setup
+DHT dht(PINO_DHT, DHT11);
 
 // o que aparece no OLED
 char oledBotao[12] = "---";
@@ -342,8 +342,10 @@ void desenharOled() {
   oled.setTextSize(1);
   oled.setCursor(0, 45);
   if (ldrQuarto.ligado || ldrMao.ligado) {
-    if (ldrQuarto.ligado) oled.printf("Luz %d%%%s  ", (int)ldrQuarto.luz, quartoEscuro ? " ESCURO" : "");
-    if (ldrMao.ligado) oled.print(maoTampando ? "TAMPADO" : "");
+    // de 0 a 4095 · o asterisco diz que o jogo sentiu
+    if (ldrQuarto.ligado) oled.printf("Luz %d%s", ldrQuarto.luz, quartoEscuro ? "*" : "");
+    oled.setCursor(66, 45);
+    if (ldrMao.ligado) oled.printf("Mao %d%s", ldrMao.luz, maoTampando ? "*" : "");
   } else {
     oled.printf("Encoder: %d", oledEncoder);
   }
@@ -464,15 +466,9 @@ void setup() {
   Serial.printf("OLED: %s\n", oledOk ? "OK" : "não encontrado (confira SDA 8, SCL 9 e endereço 0x3C)");
   if (oledOk) { oled.clearDisplay(); oled.display(); }
 
-  // LDR: MENU ao ligar ensina, VOLTAR ao ligar apaga
-  if (lcdOk && digitalRead(BTN_MENU) == LOW) ensinarLuz(lcd);
-  else if (lcdOk && digitalRead(BTN_VOLTAR) == LOW) apagarLuz(lcd);
-  while (digitalRead(BTN_MENU) == LOW || digitalRead(BTN_VOLTAR) == LOW) delay(10);
-  lerLuzGuardada();
-  uint8_t pinoDht = ldrQuarto.ligado ? PINO_DHT_NOVO : PINO_DHT_ANTIGO;
-  dht = new DHT(pinoDht, DHT11);
-  dht->begin();
-  Serial.printf("DHT11 no pino %d\n", pinoDht);
+  iniciarLuz();
+  dht.begin();
+  Serial.printf("DHT11 no pino %d\n", PINO_DHT);
 
   mostrarMac();
   bip(1200, 80);
@@ -570,8 +566,8 @@ void loop() {
   if (agora - ultimoClima >= 5000 && !cenaDeMira()) {   // ler o DHT trava a placa por uns ms
     ultimoClima = agora;
     Mensagem m = {}; m.tipo = MSG_CLIMA;
-    m.temperatura = dht->readTemperature();
-    m.umidade     = dht->readHumidity();
+    m.temperatura = dht.readTemperature();
+    m.umidade     = dht.readHumidity();
     enviar(m);
     oledTemp = m.temperatura; oledUmid = m.umidade; oledMudou = true;
     Serial.printf("-> CLIMA %.1f C  %.0f %%\n", m.temperatura, m.umidade);
@@ -586,10 +582,15 @@ void loop() {
     if (luzRepetir) luzRepetir--;
     Mensagem m = {};
     m.tipo = MSG_LUZ;
-    m.giro = ldrQuarto.luz;
+    m.giro = ldrQuarto.luz * 100 / LUZ_MAXIMA;
     m.acao = (ldrQuarto.ligado ? LUZ_TEM_QUARTO : 0) | (ldrMao.ligado ? LUZ_TEM_MAO : 0) | (quartoEscuro ? LUZ_ESCURO : 0) | (maoTampando ? LUZ_TAMPADO : 0);
     enviar(m, 5);
-    oledMudou = true;
+  }
+  static uint32_t ultimaTela = 0, ultimoValor = 0;
+  if (agora - ultimaTela >= 300) { ultimaTela = agora; oledMudou = true; }
+  if (agora - ultimoValor >= 3000) {
+    ultimoValor = agora;
+    Serial.printf("[LUZ] quarto %d%s · mao %d%s\n", ldrQuarto.luz, quartoEscuro ? " (escuro)" : "", ldrMao.luz, maoTampando ? " (tampado)" : "");
   }
 
   // --- LCD: recebe o texto e desenha o próximo quadro ---

@@ -395,7 +395,7 @@ Vozes ao norte..
 - **LDR 1 (luz do quarto):** jogar no escuro dá **+25% de XP** (tem que ficar escuro a luta toda), mas cada sala nova sobe 2 de Corrupção, errar a defesa sobe 5 em vez de 3, e os sussurros aparecem mais.
 - **LDR 2 (sua mão):** no golpe forte, tampar o sensor é se esconder: leva só 35% do dano e sobe 2 de Corrupção. Vale por 4 s e no golpe comum não ajuda. Com o quarto escuro não funciona: já tem sombra demais.
 - **Pinos do PEDAL:** LDR 1 no 7, LDR 2 no 3, e o DHT11 passa para o 15. Só o 1 ao 10 medem com o rádio ligado.
-- **Ensinar:** ligar o PEDAL segurando MENU (VOLTAR apaga). Sem ensinar, nada muda e o DHT11 continua no 7. Os limites são relativos à luz do quarto de cada um: escuro abaixo de 25%, claro de novo acima de 40%.
+- **Valor:** leitura direta do pino, de 0 (escuro) a 4095 (o máximo), sem média e sem ensinar. Escuro ou tampado abaixo de 900 (uns 3 lux), claro de novo acima de 1300 (uns 6 lux): contas com o GL5528 (15 k em 10 lux, gama 0,7) e 10 k. O quarto só muda depois de 2 s. Os dois limites ficam em `minha_luz.h`, e o OLED mostra o valor dos dois.
 
 ### 10.1 Faixas de clima
 Faixas largas, porque o DHT11 tem erro de ~±2 °C e ~±5% de umidade. Para trocar de faixa, a média precisa passar **2 unidades além** do limite (histerese); assim o clima não fica ligando e desligando.
@@ -653,7 +653,11 @@ ENCODER EC11 (sem placa, com clique) — não usa VCC
 DHT11
   VCC  -> 3V3
   GND  -> GND
-  DATA -> GPIO 7    (10 kΩ para o 3V3 se o sensor não for em módulo)
+  DATA -> GPIO 15   (10 kΩ para o 3V3 se o sensor não for em módulo)
+
+LDR (perna 1 no 3V3 · perna 2 no pino e em 10 kΩ para o GND)
+  LDR 1, quarto -> GPIO 7
+  LDR 2, mão    -> GPIO 3
 
 BUZZER
   +    -> GPIO 13
@@ -668,7 +672,7 @@ LED RGB (cátodo comum, 220 Ω em cada cor)
 LED ONBOARD (status da conexão)
   -> GPIO 48
 
-LIVRES: 15, 16, 17, 18, 38, 39, 40, 41, 42
+LIVRES: 16, 17, 18, 38, 39, 40, 41, 42
 ```
 
 ### CAIXA (ESP32 DevKit V1 clássica): áudio e rede

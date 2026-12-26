@@ -23,7 +23,7 @@ enum TipoMsg : uint8_t {
   MSG_CLIMA = 4,   // PEDAL -> AMP: temperatura e umidade do DHT11
   MSG_BATALHA = 5, // AMP -> PEDAL: o que o OLED mostra durante a luta
   MSG_GOLPE = 6,   // PEDAL -> AMP: apertou OK na barra ou na defesa, com o tempo exato
-  MSG_LUZ = 7      // PEDAL -> AMP: os dois LDR (só existe se eles foram ensinados)
+  MSG_LUZ = 7      // PEDAL -> AMP: os dois LDR
 };
 
 enum Botao : uint8_t { B_MENU, B_CIMA, B_BAIXO, B_OK, B_VOLTAR, B_ENC_SW, B_ENC_GIRO };

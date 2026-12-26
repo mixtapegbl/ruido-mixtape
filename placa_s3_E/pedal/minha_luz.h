@@ -1,27 +1,20 @@
 // ============================================================================
-// RUÍDO · PEDAL — a média e o valor dos LDR
+// RUÍDO · PEDAL — o valor dos LDR
 //
-// ESTE ARQUIVO É DO GABRIEL.
-// O jogo só usa o resultado das duas funções. Mexa dentro delas à vontade,
-// só não mude o nome nem o que cada uma recebe.
-// Para conferir: teste/t17_media_ldr
+// Sem média e sem ensinar: o jogo usa a leitura direta do pino.
+//   0 = escuro        4095 = o máximo de luz
+//
+// Os dois limites abaixo são os únicos números para mexer. O OLED mostra o valor
+// de cada LDR o tempo todo: olhe ali antes de trocar.
+// Contas com o LDR GL5528 da folha de dados (15 k em 10 lux) e resistor de 10 k.
 // ============================================================================
 #pragma once
 #include <Arduino.h>
 
-// 1. MÉDIA
-// Recebe o pino e devolve um número só, de 0 a 4095.
-// Por enquanto lê uma vez só: funciona, mas o valor treme.
-uint16_t mediaDoLdr(uint8_t pino) {
-  return analogRead(pino);
-}
+#define LUZ_MAXIMA     4095
+#define ESCURO_ABAIXO   900      // uns 3 lux: luz apagada, ou a mão em cima
+#define CLARO_ACIMA    1300      // uns 6 lux: acendeu de novo, ou destampou
 
-// 2. VALOR
-// Transforma a média em porcentagem: 0 = tampado, 100 = claro.
-// "claro" e "escuro" são o que o PEDAL mediu quando você ensinou segurando MENU.
-// Por enquanto só responde 0 ou 100: não sabe dizer "meio escuro".
-// Cuidado: na plaquinha o escuro é MAIOR que o claro. A conta tem que servir para os dois.
-float valorDaLuz(uint16_t media, uint16_t claro, uint16_t escuro) {
-  if (abs(media - claro) < abs(media - escuro)) return 100;
-  return 0;
+int valorDoLdr(uint8_t pino) {
+  return analogRead(pino);
 }

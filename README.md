@@ -53,7 +53,7 @@ Matriz de pinos e MACs: `design.md`, seção 13.
 | `t2_audio` | AMP | Tom, sirene e WAV pelo UDA1334A |
 | `t3_placa_e` | PEDAL | Tudo do controle junto: LCD, OLED, 5 botões, encoder, DHT11, buzzer e LED RGB |
 | `t16_animacoes_lcd` | PEDAL | Passa as 29 cenas do LCD, uma por uma |
-| `t17_media_ldr` | PEDAL | Corrige a média e o valor dos LDR (`minha_luz.h`) |
+| `t17_media_ldr` | PEDAL | Todas as peças do PEDAL de uma vez, com os LDR em % |
 | `t3_placa_v_link` | AMP | Rádio com o PEDAL (use com o `pedal.ino`) |
 | `t4_mapa_v` | AMP | Mapa de salas com névoa |
 | `t5_calibrar_telas` | AMP | Cores, rotação e SPI da 2.0", game over por software (fade e dissolve); a 0.96" é opcional (`USAR_TELA_PEQUENA`) |
