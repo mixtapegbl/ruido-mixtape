@@ -16,6 +16,7 @@
 enum FimDaLuta : uint8_t { LUTA_VENCEU, LUTA_FUGIU, LUTA_MORREU };
 void sairDaLuta(uint8_t fim);          // recebe um FimDaLuta
 void enviarLcd();
+void animarLcd(uint8_t qual, int valor);
 void desenharStatus();
 
 // ------------------------------------------------------------------ TABELAS
@@ -265,8 +266,8 @@ void sortearIntencao() {
 const char* textoIntencao() {
   switch (luta.intencao) {
     case VAI_ATACAR:  return "Vai atacar";
-    case VAI_FORTE:   return "Vai bater FORTE";
-    case VAI_GUARDAR: return "Vai se proteger";
+    case VAI_FORTE:   return "Vem com tudo!";
+    case VAI_GUARDAR: return "Se protege";
     default:          return "Prepara truque";
   }
 }
@@ -310,6 +311,7 @@ void comecarLuta(uint8_t qual, int area) {
   carregarImagensDaLuta();
   snprintf(luta.texto, sizeof(luta.texto), "%s!", luta.i->nome);
   strlcpy(luta.lcd, luta.chefe ? "CHEFE DA AREA!" : "Apareceu!", sizeof(luta.lcd));
+  animarLcd(luta.chefe ? LCD_CHEFE : LCD_GARRA, 0);
   tocarEfeito(FX_CRITICO);
   chiar(200, 420);
   irPara(FASE_ENTRADA);
@@ -426,6 +428,7 @@ void resolverDefesa(float ms) {
   // defesa perfeita também evita o truque
   if (luta.intencao == VAI_TRUQUE && luta.acertoDefesa < 2) efeitoDoTruque(truque, dano);
   snprintf(luta.lcd, sizeof(luta.lcd), "-%d  vida %d", dano, vida);
+  animarLcd(LCD_APANHA, luta.acertoDefesa);
   irPara(FASE_APANHA);
 }
 
@@ -517,6 +520,7 @@ void resolverBarra(float ms) {
   if (elemento > 1.3f)      strlcat(luta.texto, " Fogo na carne!", sizeof(luta.texto));
   else if (elemento < 0.9f) strlcat(luta.texto, " Metal aguenta fogo", sizeof(luta.texto));
   snprintf(luta.lcd, sizeof(luta.lcd), "%s -%d", luta.critico ? "CRITICO!" : "Acertou", dano);
+  animarLcd(luta.critico ? LCD_CRITICO : LCD_GOLPE, 0);
   tocarEfeito(luta.critico ? FX_CRITICO : FX_GOLPE);
   irPara(FASE_GOLPE);
 }
@@ -591,6 +595,7 @@ void vencer() {
   }
   snprintf(luta.texto, sizeof(luta.texto), "%s caiu!", luta.i->nome);
   snprintf(luta.lcd, sizeof(luta.lcd), "+%dXP +%dS$ OK>", luta.ganhouXp, luta.ganhouSucata);
+  animarLcd(nivel > luta.nivelAntes ? LCD_NIVEL : LCD_VITORIA, 0);
   tocarEfeito(FX_ALTAR);
   irPara(FASE_VITORIA);
   Serial.printf("[LUTA] Venceu em %d turnos. Nivel %d, vida %d/%d\n", luta.turno + 1, nivel, vida, vidaMax);
@@ -598,7 +603,8 @@ void vencer() {
 
 void perder() {
   strlcpy(luta.texto, "FIM DA FITA", sizeof(luta.texto));
-  strlcpy(luta.lcd, "OK: rebobinar", sizeof(luta.lcd));
+  strlcpy(luta.lcd, "OK rebobina", sizeof(luta.lcd));
+  animarLcd(LCD_MORTE, 0);
   if (luta.chefe && desgaste < DESGASTE_MAXIMO) desgaste++;
   irPara(FASE_DERROTA);
   carregarImagensDaLuta();              // troca o monstro pelo herói
@@ -731,22 +737,33 @@ void andarLuta() {
 // ------------------------------------------------------------------ TEXTO DO LCD
 void lcdDaLuta(char* l1, char* l2) {
   const char* OPCOES[] = { "Atacar", "Habilidade", "Item", "Fugir" };
+  const char ICONE_INTENCAO[] = { 5, 6, 7, 8 };      // na ordem de Intencao
   uint8_t lista[QTD_HABILIDADES];
   switch (luta.fase) {
     case FASE_MENU:
-      snprintf(l1, 17, ">%-11s %d/4", OPCOES[luta.opcao % 4], luta.opcao % 4 + 1);
-      snprintf(l2, 17, "%s", textoIntencao());
+      // códigos 1 a 8: ícones do lcd.h (espada, fogo, frasco, porta · golpe, caveira, escudo, raio)
+      snprintf(l1, 17, "%c %-10s %d/4", luta.opcao % 4 + 1, OPCOES[luta.opcao % 4], luta.opcao % 4 + 1);
+      snprintf(l2, 17, "%c %s", ICONE_INTENCAO[luta.intencao & 3], textoIntencao());
       break;
     case FASE_HABILIDADE: {
       uint8_t n = listarHabilidades(lista);
       const Habilidade& h = HABILIDADES[lista[luta.opcao % n]];
-      snprintf(l1, 17, ">%-10s M%d", h.nome, h.mana);
+      snprintf(l1, 17, "\2 %-9s M%d", h.nome, h.mana);
       snprintf(l2, 17, "Mana %d/%d", mana, manaMax);
       break;
     }
     case FASE_ITEM:
-      snprintf(l1, 17, ">%-12s x%d", NOME_ITEM[luta.opcao % 3], itens[luta.opcao % 3]);
+      snprintf(l1, 17, "\3%-12s x%d", NOME_ITEM[luta.opcao % 3], itens[luta.opcao % 3]);
       snprintf(l2, 17, "VOLTAR sai");
+      break;
+    case FASE_VITORIA:
+      if (nivel > luta.nivelAntes) snprintf(l1, 17, "NIVEL %d!", nivel);
+      else strcpy(l1, luta.chefe ? "CHEFE VENCIDO!" : "VITORIA!");
+      snprintf(l2, 17, "%s", luta.lcd);
+      break;
+    case FASE_DERROTA:
+      strcpy(l1, "FIM DA FITA");
+      snprintf(l2, 17, "%s", luta.lcd);
       break;
     default:
       snprintf(l1, 17, "%s", luta.i ? luta.i->nome : "");

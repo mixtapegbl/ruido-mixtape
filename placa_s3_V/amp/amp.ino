@@ -216,6 +216,19 @@ uint32_t botoesRecebidos = 0;            // quantos botões já chegaram pelo r�
 char ultimoBotao[10] = "nenhum";
 const char* NOME_BOTAO[] = { "MENU", "CIMA", "BAIXO", "OK", "VOLTAR", "GIRO OK", "GIRO" };
 
+// o acontecimento que o LCD do PEDAL vai animar (AnimLcd, no mensagem.h)
+uint8_t lcdAnim = LCD_NADA, lcdValor = 0;
+uint32_t lcdNumero = 0, lcdInicio = 0;
+bool lcdRepetir = false;                 // manda duas vezes: se uma se perder, a outra chega
+
+void animarLcd(uint8_t qual, int valor) {
+  lcdAnim = qual;
+  lcdValor = valor;
+  lcdNumero++;
+  lcdInicio = millis();
+  lcdRepetir = true;
+}
+
 // alguém falou com o AMP, mas não é o PEDAL cadastrado (ou a mensagem é de outra versão)
 volatile bool chegouEstranho = false;
 uint8_t macEstranho[6];
@@ -575,6 +588,7 @@ void pegarFita() {
   fitaPerdida.sala = -1;
   calcularAtributos();
   strlcpy(evento, "Achou sua fita!", sizeof(evento));
+  animarLcd(LCD_FITA, 0);
   tocarEfeito(FX_ALTAR);
 }
 
@@ -586,6 +600,7 @@ void abrirBau(Sala& s) {
   if (itens[0] == 0) itens[0] = 1;                   // nunca deixa você sem nenhum óleo
   const char* CURTO[] = { "Oleo", "Bateria", "Antiest." };
   snprintf(evento, sizeof(evento), "+%dS$ +1 %s", 10 * area, CURTO[qual]);
+  animarLcd(LCD_BAU, 0);
   tocarEfeito(FX_MOEDA);
 }
 
@@ -607,7 +622,7 @@ void entrarNaSala(int8_t id) {
     return;
   }
   if (!strcmp(s.tipo, "bau") && !s.resolvida) abrirBau(s);
-  else if (!strcmp(s.tipo, "chave") && !s.resolvida) { s.resolvida = true; temChave = true; strlcpy(evento, "Pegou a chave!", sizeof(evento)); tocarEfeito(FX_MOEDA); }
+  else if (!strcmp(s.tipo, "chave") && !s.resolvida) { s.resolvida = true; temChave = true; strlcpy(evento, "Pegou a chave!", sizeof(evento)); animarLcd(LCD_CHAVE, 0); tocarEfeito(FX_MOEDA); }
   else if (!strcmp(s.tipo, "altar")) {
     vida = vidaMax;
     mana = manaMax;
@@ -618,9 +633,10 @@ void entrarNaSala(int8_t id) {
     } else {
       strlcpy(evento, "Vida/mana cheias", sizeof(evento));
     }
+    animarLcd(LCD_ALTAR, 0);
     tocarEfeito(FX_ALTAR);
   }
-  else if (!strcmp(s.tipo, "porta") && primeira) { strlcpy(evento, "Chave usada!", sizeof(evento)); tocarEfeito(FX_CRITICO); }
+  else if (!strcmp(s.tipo, "porta") && primeira) { strlcpy(evento, "Chave usada!", sizeof(evento)); animarLcd(LCD_CHAVE, 0); tocarEfeito(FX_CRITICO); }
   else if (s.inimigo >= 0) strlcpy(evento, "So restou sucata", sizeof(evento));
 
   pegarFita();
@@ -635,7 +651,7 @@ void tentarAndar() {
   if (!n) return;
   int8_t destino = salas[salaAtual].saida[dirs[saidaEscolhida % n]];
   Sala& d = salas[destino];
-  if (d.tranca && !d.visitada && !temChave) { strlcpy(evento, "Porta trancada!", sizeof(evento)); tocarEfeito(FX_DANO); return; }
+  if (d.tranca && !d.visitada && !temChave) { strlcpy(evento, "Porta trancada!", sizeof(evento)); animarLcd(LCD_TRANCADA, 0); tocarEfeito(FX_DANO); return; }
   entrarNaSala(destino);
 }
 
@@ -659,6 +675,7 @@ void comecarTroca() {
   trocaInicio = millis() - (primeira || !telaAntiga ? TROCA_FIM1 : 0);
   primeira = false;
   trocando = true;
+  animarLcd(LCD_TROCA, 0);
   tocarEfeito(FX_DANO);
 }
 
@@ -683,24 +700,16 @@ void pintarNomeDaArea() {
   quadro.drawString(nomeArea, 120, 184);
 }
 
-// a tela pequena e o LCD também perdem o contato
+// a tela pequena também perde o contato
 void estragarTelaPequena() {
   static const uint16_t CORES[] = { 0x07E0, 0xF81F, 0x001F, 0xFFE0, 0x0000, 0x8410 };
   for (uint8_t i = 0; i < 9; i++) pequena.fillRect(random(-60, 60), random(0, 80), 160, random(1, 7), CORES[random(0, 6)]);
 }
 
+// o chiado e o texto torto do LCD são feitos lá no PEDAL
 void lcdDaTroca(char* l1, char* l2) {
-  char certo1[17], certo2[17];
-  snprintf(certo1, sizeof(certo1), "     AREA %d     ", area);
-  snprintf(certo2, sizeof(certo2), "%-16.16s", nomeArea);
-  uint32_t passou = millis() - trocaInicio;
-  int certeza = passou < TROCA_FIM1 ? 0 : min((uint32_t)100, (passou - TROCA_FIM1) / 10);
-  const char LIXO[] = "#%&/?!<>=+*$@";
-  for (uint8_t i = 0; i < 16; i++) {
-    l1[i] = random(0, 100) < certeza ? certo1[i] : LIXO[random(0, 13)];
-    l2[i] = random(0, 100) < certeza ? certo2[i] : LIXO[random(0, 13)];
-  }
-  l1[16] = l2[16] = 0;
+  snprintf(l1, 17, "AREA %d", area);
+  strlcpy(l2, nomeArea, 17);
 }
 
 void desenharTroca() {
@@ -735,7 +744,6 @@ void desenharTroca() {
   if (padrao + trocaInicio != ultimo) {
     ultimo = padrao + trocaInicio;
     estragarTelaPequena();
-    enviarLcd();
   }
 }
 
@@ -790,6 +798,7 @@ void rebobinar() {
   salaAtual = altar.sala;
   entrarNaSala(altar.sala);
   strlcpy(evento, "Fita rebobinada", sizeof(evento));
+  animarLcd(LCD_REBOBINA, 0);
 }
 
 // chamada pelo batalha.h quando a luta termina e você aperta OK
@@ -803,12 +812,14 @@ void sairDaLuta(uint8_t fim) {
     int8_t volta = salaAnterior;
     entrarNaSala(volta);
     strlcpy(evento, "Voce fugiu", sizeof(evento));
+    animarLcd(LCD_FUGIU, 0);
   } else {
     luta = Luta();
     salas[salaAtual].resolvida = true;
     if (eraChefe && area == QTD_AREAS) {
       fimDeJogo = true;
       strlcpy(evento, "SILENCIO.", sizeof(evento));
+      animarLcd(LCD_FIM, 0);
     } else if (eraChefe) {
       pegarFita();                                   // se você já tinha morrido para ele
       irParaArea(area + 1);
@@ -831,7 +842,7 @@ void montarLcd(char* l1, char* l2) {
   if (trocando) { lcdDaTroca(l1, l2); return; }
   if (fimDeJogo) { strcpy(l1, "FIM DO LADO A"); strcpy(l2, "OK: novo jogo"); return; }
   if (menuAberto) {
-    if (menuOpcao < 3) snprintf(l1, 17, ">%-12s x%d", NOME_ITEM[menuOpcao], itens[menuOpcao]);
+    if (menuOpcao < 3) snprintf(l1, 17, "\3%-12s x%d", NOME_ITEM[menuOpcao], itens[menuOpcao]);   // \3 = ícone do frasco
     else snprintf(l1, 17, ">Nv%d  XP %lu", nivel, (unsigned long)xpTotal);
     strlcpy(l2, evento, 17);
     return;
@@ -847,10 +858,28 @@ void montarLcd(char* l1, char* l2) {
   strlcpy(l2, evento, 17);
 }
 
+// tem monstro na sala ao lado? 0 não, 1 sim, 2 é o chefe (o coração do LCD acelera)
+uint8_t perigoPerto() {
+  if (lutando() || trocando || menuAberto || fimDeJogo) return SEM_DESCANSO;
+  uint8_t perigo = 0;
+  for (int8_t v : salas[salaAtual].saida) {
+    if (v < 0 || salas[v].inimigo < 0 || salas[v].resolvida) continue;
+    perigo = max(perigo, (uint8_t)(strcmp(salas[v].tipo, "chefe") ? 1 : 2));
+  }
+  return perigo;
+}
+
 void enviarLcd() {
-  char l1[17], l2[17];
-  montarLcd(l1, l2);
-  enviarParaE(MSG_LCD, l1, l2);
+  Mensagem m = {};
+  m.tipo = MSG_LCD;
+  montarLcd(m.linha1, m.linha2);
+  m.botao = lcdAnim;
+  m.contador = lcdNumero;
+  m.umidade = millis() - lcdInicio;
+  m.giro = area;
+  m.temperatura = corrupcao;
+  m.acao = perigoPerto() | (lcdValor << 4);
+  esp_now_send(macPlacaE, (uint8_t*)&m, sizeof(Mensagem));
 }
 
 // --- DESENHO: TELA GRANDE (MAPA) ---------------------------------------------------
@@ -1252,7 +1281,7 @@ void loop() {
   if (agora - ultimoPing >= 300) { ultimoPing = agora; enviarParaE(MSG_PING); }
   // repete o texto do LCD a cada segundo: se um se perder, o próximo conserta
   static uint32_t ultimoLcd = 0;
-  if (agora - ultimoLcd >= 1000) { ultimoLcd = agora; enviarLcd(); }
+  if (lcdRepetir || agora - ultimoLcd >= 1000) { ultimoLcd = agora; lcdRepetir = false; enviarLcd(); }
   // usa millis() de novo: o rádio pode ter recebido algo depois do "agora" lá de cima
   uint32_t contato = ultimoContatoE;
   bool conectado = contato && (millis() - contato < 3000);

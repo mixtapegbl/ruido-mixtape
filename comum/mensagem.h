@@ -50,6 +50,19 @@ typedef struct __attribute__((packed)) {
 enum CenaOled : uint8_t { OLED_NORMAL, OLED_INTENCAO, OLED_BARRA, OLED_DEFESA, OLED_TEXTO };
 enum Intencao : uint8_t { VAI_ATACAR, VAI_FORTE, VAI_GUARDAR, VAI_TRUQUE };
 
+// --- O LCD também se anima -----------------------------------------------------
+// MSG_LCD: linha1 e linha2 = o texto que fica no final (códigos 1 a 8 são ícones do lcd.h)
+//          botao = animação (AnimLcd) · contador = número do acontecimento
+//          umidade = há quantos ms ele aconteceu · giro = área · temperatura = Corrupção
+//          acao = perigo nas salas vizinhas (metade de baixo) e valor (metade de cima)
+// O PEDAL só começa a animação quando o número do acontecimento muda.
+enum AnimLcd : uint8_t {
+  LCD_NADA, LCD_TROCA, LCD_GARRA, LCD_CHEFE, LCD_GOLPE, LCD_CRITICO, LCD_APANHA, LCD_VITORIA, LCD_NIVEL,
+  LCD_MORTE, LCD_REBOBINA, LCD_BAU, LCD_CHAVE, LCD_TRANCADA, LCD_ALTAR, LCD_FITA, LCD_FUGIU, LCD_FIM, LCD_LIGAR,
+  LCD_QUANTAS
+};
+#define SEM_DESCANSO 15    // perigo 15: está em luta ou menu, o LCD não mostra o coração
+
 // Onde está o cursor da barra: -1 é a ponta esquerda, 0 o centro, +1 a direita.
 // As duas placas usam esta mesma conta, então mostram o mesmo lugar.
 static inline float posicaoBarra(float ms, float ida) {

@@ -313,6 +313,24 @@ As placas funcionam como **um console só** (desde o Raio-X, com uma terceira: a
 | **0.96" ST7735** (Placa V) | Vida, Mana, **Corrupção**, XP, nível, Sucata, nome da área | Vida do inimigo (em cima) + sua vida, mana e Corrupção (embaixo) |
 | **LED onboard** (as duas) | Verde = conectado · azul piscando = mensagem · vermelho = sem link · amarelo = portal Wi-Fi | igual |
 
+### 8.0 O LCD 16x2 também é tela de pontos
+O display só guarda 8 desenhos próprios. O `lcd.h` do PEDAL desenha livre em 96x17 pontos e monta cada quadro com esses 8 (16 quadros por segundo, sem segurar botão nem rádio). O AMP só diz **o que aconteceu**; quem anima é o PEDAL (`animacoes.h`).
+
+| Momento | O que aparece |
+|---|---|
+| Ligar | A TV acende num ponto e escreve RUIDO grande, em duas linhas |
+| Troca de área | O texto perde o contato, vira chiado de pontos e abre um buraco com "AREA N" |
+| Monstro aparece | Quatro garras rasgam o texto, que despenca |
+| Chefe | 1: a prensa esmaga · 2: a boca morde · 3: dedos descem pelo vidro · 4: ondas do grito racham a tela · 5: as cordas arrebentam |
+| Golpe, crítico, defesa | A tela treme, o número se solta em chiado, o sangue escorre, o escudo empurra |
+| Vitória, nível | O nome vira pó · as barras de som enchem e abrem |
+| Morte, rebobinar | O sangue cobre tudo; os rolos da fita giram |
+| Mapa | Baú, chave, cadeado, vela do altar, pegadas da fuga |
+| Parado há 6 s | **O coração bate: rápido se tem monstro na sala ao lado, disparado se é o chefe** |
+| Corrupção 34 ou mais | Às vezes o texto da sala vira um sussurro |
+
+O teste `placa_s3_E/teste/t16_animacoes_lcd` passa todas, só com o PEDAL.
+
 ### 8.1 Barra de Corrupção (0.96")
 - Fica logo abaixo da Vida e da Mana, com a sigla `RUI`.
 - A cor muda aos poucos com o valor: **cinza** (0) → **ferrugem** `#B7410E` (34) → **sangue** `#8A0303` (67 em diante).

@@ -8,8 +8,12 @@
 // não estraga a mira.
 //
 // Arduino IDE: ESP32S3 Dev Module · Flash 16MB · PSRAM OPI
-// Bibliotecas: "LiquidCrystal I2C" (Frank de Brabander), "DHT sensor library" (Adafruit)
-//             e "Adafruit SSD1306" (instala junto a "Adafruit GFX")
+// Bibliotecas: "DHT sensor library" e "Adafruit SSD1306" (as duas da Adafruit; a segunda traz a "Adafruit GFX")
+//
+// Arquivos desta pasta:
+//   pedal.ino       botões, rádio e OLED
+//   lcd.h           o LCD 16x2 como telinha de pontos
+//   animacoes.h     as animações do LCD
 // ============================================================================
 
 #include <WiFi.h>
@@ -17,7 +21,6 @@
 #include <esp_wifi.h>
 #include <esp_mac.h>
 #include <Wire.h>
-#include <LiquidCrystal_I2C.h>
 #include <DHT.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
@@ -43,11 +46,13 @@
 #define LED_PLACA  48
 
 #include "../../comum/mensagem.h"   // Mensagem, MACs e canal do rádio
+#include "animacoes.h"
 
 const char* NOMES[] = { "MENU", "CIMA", "BAIXO", "OK", "VOLTAR", "ENC OK", "ENC GIRO" };
 
 // --- OBJETOS -----------------------------------------------------------------
-LiquidCrystal_I2C lcd(0x27, 16, 2);
+Lcd lcd;
+bool lcdOk = false;
 Adafruit_SSD1306 oled(128, 64, &Wire, -1);   // endereço 0x3C
 bool oledOk = false;
 DHT dht(PINO_DHT, DHT11);
@@ -61,8 +66,11 @@ bool oledMudou = true;
 
 volatile uint32_t ultimoContatoV = 0;   // millis da última mensagem recebida da V
 volatile bool chegouLcd = false;
-volatile bool lcdApagado = true;         // o LCD está com outro texto (ex.: SEM SINAL)
 Mensagem lcdRecebido;
+volatile uint32_t lcdQuando = 0;         // millis em que chegou
+bool lcdMudou = true;                    // tem texto novo para escrever
+bool fimDaFita = false;                  // parado na tela da morte: os rolos giram
+uint32_t ultimoToque = 0;                // para o LCD saber quando você está parado
 uint32_t contadorEnvio = 0;
 
 // --- LUTA: o que o AMP mandou para o OLED ------------------------------------
@@ -146,12 +154,11 @@ void aoReceber(const esp_now_recv_info_t* info, const uint8_t* dados, int tam) {
   sinalDbm = info->rx_ctrl->rssi;
   const Mensagem* m = (const Mensagem*)dados;
   if (m->tipo == MSG_LCD) {
-    // o AMP repete o texto a cada segundo; só escreve no LCD quando mudou
-    if (lcdApagado || strcmp(m->linha1, lcdRecebido.linha1) || strcmp(m->linha2, lcdRecebido.linha2)) {
-      memcpy(&lcdRecebido, m, sizeof(Mensagem));
-      lcdApagado = false;
-      chegouLcd = true;
-    }
+    portENTER_CRITICAL(&travaCena);
+    memcpy(&lcdRecebido, m, sizeof(Mensagem));
+    lcdQuando = millis();
+    chegouLcd = true;
+    portEXIT_CRITICAL(&travaCena);
   } else if (m->tipo == MSG_BATALHA) {
     uint32_t inicio = millis() - (uint32_t)m->umidade;
     ultimaCena = millis();
@@ -337,20 +344,91 @@ void desenharOled() {
   oled.display();
 }
 
+// --- LCD ------------------------------------------------------------------------
+void mostrarTexto(const char* l1, const char* l2) {
+  if (strcmp(l1, lcdE.agora.l[0]) || strcmp(l2, lcdE.agora.l[1])) {
+    strlcpy(lcdE.agora.l[0], l1, 17);
+    strlcpy(lcdE.agora.l[1], l2, 17);
+    lcdMudou = true;
+    fimDaFita = false;
+    ultimoToque = millis();
+  }
+}
+
+// o AMP repete o texto a cada segundo; a animação só começa se o acontecimento é novo
+void lerTextoDoAmp() {
+  static uint32_t ultimoAcontecimento = 0;
+  if (!chegouLcd) return;
+  portENTER_CRITICAL(&travaCena);
+  Mensagem m = lcdRecebido;
+  uint32_t quando = lcdQuando;
+  chegouLcd = false;
+  portEXIT_CRITICAL(&travaCena);
+
+  lcdE.perigo = m.acao & 15;
+  lcdE.area = m.giro;
+  lcdE.corrupcao = m.temperatura;
+  bool novo = m.contador != ultimoAcontecimento;
+  if (novo) lcdE.antes = lcdE.agora;
+  mostrarTexto(m.linha1, m.linha2);
+  if (!novo) return;
+  ultimoAcontecimento = m.contador;
+  uint32_t atraso = m.umidade;
+  if (m.botao == LCD_NADA || m.botao >= LCD_QUANTAS || atraso >= ANIMACOES[m.botao].dura) return;
+  if (lcdE.anim == LCD_LIGAR) return;    // a abertura vai até o fim
+  comecarAnimacao(m.botao, m.acao >> 4);
+  lcdE.inicio = quando - atraso;
+  fimDaFita = m.botao == LCD_MORTE;
+}
+
+// parado no mapa: o coração bate e, com o Ruído alto, alguém sussurra
+void descansar(Quadro& q, uint32_t parado) {
+  uint32_t volta = parado / 10000, ms = parado % 10000;
+  if (ms < 3800) coracao(q, ms);
+  else if (lcdE.corrupcao >= 34 && ms >= 5600 && ms < 6950) sussurro(q, ms - 5600, volta * 3 + lcdE.area);
+  else textos(q, lcdE.agora);
+}
+
+void cuidarDoLcd() {
+  static uint32_t ultimoQuadro = 0;
+  static Quadro q;
+  lerTextoDoAmp();
+  lcd.cuidar();
+  if (!lcdOk || !lcd.livre() || millis() - ultimoQuadro < 55) return;
+
+  bool mira = cena.tela == OLED_BARRA || cena.tela == OLED_DEFESA;
+  if (mira) lcdE.anim = LCD_NADA;                    // na mira o LCD fica quieto
+  uint32_t parado = millis() - ultimoToque;
+  q.limpa();
+  if (animando()) {
+    ANIMACOES[lcdE.anim].desenha(q, millis() - lcdE.inicio);
+    lcdMudou = true;                                 // no fim, escreve o texto limpo
+  } else if (!oledConectado) {
+    semSinal(q, millis());
+  } else if (fimDaFita && !mira) {
+    fitaParada(q, millis());
+  } else if (lcdE.perigo != SEM_DESCANSO && !mira && parado > 6000) {
+    descansar(q, parado - 6000);
+    lcdMudou = true;
+  } else if (lcdMudou) {
+    textos(q, lcdE.agora);
+    lcdMudou = false;
+  } else {
+    return;
+  }
+  ultimoQuadro = millis();
+  lcd.mostrar(q);
+}
+
 // ----------------------------------------------------------------------------
 void mostrarMac() {
   uint8_t mac[6];
   esp_read_mac(mac, ESP_MAC_WIFI_STA);
-  char txt[18];
-  snprintf(txt, sizeof(txt), "%02X%02X%02X%02X%02X%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   Serial.println("==============================================");
   Serial.printf ("[PLACA E] MAC: %02X:%02X:%02X:%02X:%02X:%02X\n", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   Serial.printf ("uint8_t macPlacaE[] = {0x%02X, 0x%02X, 0x%02X, 0x%02X, 0x%02X, 0x%02X};\n",
                  mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   Serial.println("==============================================");
-  lcd.clear();
-  lcd.setCursor(0, 0); lcd.print("PLACA E  MAC:");
-  lcd.setCursor(0, 1); lcd.print(txt);
 }
 
 void setup() {
@@ -370,9 +448,9 @@ void setup() {
   attachInterrupt(digitalPinToInterrupt(ENC_SW), aoApertarOk, FALLING);
 
   Wire.begin(I2C_SDA, I2C_SCL);
-  Wire.setClock(400000);
-  lcd.init();
-  lcd.backlight();
+  prepararFonte();
+  lcdOk = lcd.comecar();
+  Serial.printf("LCD: %s (endereco 0x%02X)\n", lcdOk ? "OK" : "nao encontrado (confira SDA 8 e SCL 9)", lcd.onde());
   oledOk = oled.begin(SSD1306_SWITCHCAPVCC, 0x3C);
   Serial.printf("OLED: %s\n", oledOk ? "OK" : "não encontrado (confira SDA 8, SCL 9 e endereço 0x3C)");
   if (oledOk) { oled.clearDisplay(); oled.display(); }
@@ -380,13 +458,11 @@ void setup() {
 
   mostrarMac();
   bip(1200, 80);
-  delay(2500);
 
   bool ok = iniciarRadio();
   Serial.printf("ESP-NOW: %s (canal %d)\n", ok ? "OK" : "FALHOU", CANAL_RADIO);
-  lcd.clear();
-  lcd.setCursor(0, 0); lcd.print(ok ? "Radio OK" : "Radio FALHOU");
-  lcd.setCursor(0, 1); lcd.print("Procurando V...");
+  if (ok) comecarAnimacao(LCD_LIGAR);
+  else mostrarTexto("O radio falhou", "Aperte o RST");
 }
 
 // na barra e na defesa o OK vale pelo instante do aperto
@@ -445,6 +521,7 @@ void loop() {
       b.apertado = lido;
       if (lido) {
         b.desde = agora;
+        ultimoToque = agora;
         b.segurouEnviado = false;
         if (i == B_OK || i == B_ENC_SW) {        // o OK responde ao apertar, sem esperar soltar
           b.segurouEnviado = true;
@@ -462,6 +539,7 @@ void loop() {
 
   // --- encoder ---
   noInterrupts(); int passos = encPassos; encPassos = 0; interrupts();
+  if (passos) ultimoToque = agora;
   while (passos > 0) { enviarBotao(B_ENC_GIRO, CLIQUE, +1); bip(2400, 8); passos--; }
   while (passos < 0) { enviarBotao(B_ENC_GIRO, CLIQUE, -1); bip(2000, 8); passos++; }
 
@@ -481,12 +559,8 @@ void loop() {
     Serial.printf("-> CLIMA %.1f C  %.0f %%\n", m.temperatura, m.umidade);
   }
 
-  // --- texto do LCD vindo da V ---
-  if (chegouLcd) {
-    chegouLcd = false;
-    lcd.setCursor(0, 0); lcd.printf("%-16s", lcdRecebido.linha1);
-    lcd.setCursor(0, 1); lcd.printf("%-16s", lcdRecebido.linha2);
-  }
+  // --- LCD: recebe o texto e desenha o próximo quadro ---
+  cuidarDoLcd();
 
   static uint32_t ultimoRelato = 0;
   if (agora - ultimoRelato >= 5000) {
@@ -504,12 +578,10 @@ void loop() {
   if (conectado != conectadoAntes) {
     conectadoAntes = conectado;
     oledConectado = conectado; oledMudou = true;
+    lcdMudou = true;
     if (conectado) { ledPlaca(0, 40, 0); ledRgb(0, 1, 0); bip(1500, 60); Serial.println("== CONECTADO na Placa V =="); }
     else {
       ledPlaca(40, 0, 0); ledRgb(1, 0, 0); Serial.println("== SEM SINAL da Placa V ==");
-      lcd.setCursor(0, 0); lcd.print("   SEM SINAL    ");
-      lcd.setCursor(0, 1); lcd.print("Ligue a Placa V ");
-      lcdApagado = true;
     }
   }
 
