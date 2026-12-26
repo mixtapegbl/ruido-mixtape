@@ -1,4 +1,5 @@
 # /sprites
-Imagens do jogo (PNG com fundo transparente, ou `.bin` RGB565).
-Tamanhos: tiles 16x16 · inimigos 64x64 · chefes 96x96 · herói 48x48 (mapa) e 64x64 (batalha).
+Imagens da luta: os 20 monstros, o Britador e os 5 fundos.
+Formato `.spr`: "RSPR", largura e altura (2 bytes cada) e os pontos em RGB565. O rosa `F81F` é transparente.
+Os fundos têm 240x176. Quem gera tudo: `ferramentas/sprites/`.
 Toda arte de terceiros precisa estar no `CREDITOS.md`.

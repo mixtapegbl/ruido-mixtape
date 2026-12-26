@@ -968,18 +968,49 @@ void desenharPainel() {
   }
 }
 
-// número do dano voando por cima da cena
+// O número do dano: aparece inteiro, sobe, e depois os pontos se soltam e viram chiado
+#define NUMERO_L 120
+#define NUMERO_A 34
+LGFX_Sprite carimbo(&grande);     // onde o número é escrito antes de ir para a cena
+
 void desenharNumero(uint32_t passou, int x, int y, uint16_t cor) {
-  if (!luta.numero || passou > 900) return;
+  if (!luta.numero || passou > 1000) return;
+  if (!carimbo.getBuffer()) {
+    carimbo.setColorDepth(16);
+    if (!carimbo.createSprite(NUMERO_L, NUMERO_A)) return;
+  }
   char t[8];
   snprintf(t, sizeof(t), "-%d", luta.numero);
-  quadro.setFont(&fonts::Font4);
-  quadro.setTextDatum(middle_center);
+  carimbo.fillScreen((uint16_t)TRANSPARENTE);
+  carimbo.setFont(&fonts::Font4);
+  carimbo.setTextDatum(middle_center);
+  carimbo.setTextColor(TFT_BLACK);
+  int cx = NUMERO_L / 2, cy = NUMERO_A / 2;
+  for (int d = 0; d < 4; d++) carimbo.drawString(t, cx + (d & 1 ? 2 : -2), cy + (d & 2 ? 2 : -2));
+  carimbo.setTextColor(cor);
+  carimbo.drawString(t, cx, cy);
+
+  const uint16_t* ponto = (const uint16_t*)carimbo.getBuffer();
+  uint16_t* tela = (uint16_t*)quadro.getBuffer();
+  float solto = passou < 460 ? 0 : (passou - 460) / 540.0f;     // 0 inteiro, 1 sumiu
+  uint8_t chance = solto * 255;
   y -= passou / 22;
-  quadro.setTextColor(TFT_BLACK);
-  for (int d = 0; d < 4; d++) quadro.drawString(t, x + (d & 1 ? 2 : -2), y + (d & 2 ? 2 : -2));
-  quadro.setTextColor(cor);
-  quadro.drawString(t, x, y);
+  for (int py = 0; py < NUMERO_A; py++) {
+    for (int px = 0; px < NUMERO_L; px++, ponto++) {
+      uint16_t c = __builtin_bswap16(*ponto);
+      if (c == TRANSPARENTE) continue;
+      int tx = x - cx + px, ty = y - cy + py;
+      if (chance) {
+        uint32_t s = sortear();
+        if ((s & 255) < chance) continue;
+        tx += (int)((int)((s >> 8) & 63) - 32) * solto * 1.3f;
+        ty += (int)((int)((s >> 14) & 31) - 16) * solto;
+        if (((s >> 19) & 255) < chance) c = (s >> 27) & 1 ? 0xBDF7 : 0x0000;
+      }
+      if (tx < 0 || tx >= CENA_L || ty < CENA_Y || ty >= CENA_Y + CENA_A) continue;
+      tela[ty * CENA_L + tx] = __builtin_bswap16(c);
+    }
+  }
 }
 
 void desenharLuta() {
