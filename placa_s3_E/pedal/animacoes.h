@@ -119,8 +119,8 @@ const uint8_t PECAS_GRANDES[8][8] = {
 };
 
 void ruidoGrande(Quadro& q, int desvioCima = 0, int desvioBaixo = 0) {
-  const char* DESENHO[2] = { "012" "0 3" "6#6" "063" "763",      // R U I D O
-                             "0 3" "452" "5#5" "052" "452" };
+  const char* DESENHO[2] = { "012" "0 3" " # " "063" "763",      // R U I D O
+                             "0 3" "452" " # " "052" "452" };
   for (int l = 0; l < 2; l++)
     for (int c = 0; c < 15; c++) {
       int onde = c + (l ? desvioBaixo : desvioCima);
@@ -133,7 +133,6 @@ void ruidoGrande(Quadro& q, int desvioCima = 0, int desvioBaixo = 0) {
 }
 
 void animLigar(Quadro& q, uint32_t ms) {
-  const Textos SUBTITULO = { { "  uma MIXTAPE", "   de terror" } };
   if (ms < 300) {                                    // um ponto no meio
     q.caixa(46, 7, 3, 3);
   } else if (ms < 600) {                             // vira uma linha
@@ -145,15 +144,15 @@ void animLigar(Quadro& q, uint32_t ms) {
   } else if (ms < 1500) {
     ruidoGrande(q);
     chiado(q, 255 - trecho(ms, 950, 1500) * 255, 128);
-  } else if (ms < 2700) {
+  } else if (ms < 3300) {
     // de vez em quando uma metade da palavra sai do lugar
-    bool torta = (ms > 1850 && ms < 2000) || (ms > 2380 && ms < 2480);
+    bool torta = (ms > 1850 && ms < 2000) || (ms > 2750 && ms < 2850);
     ruidoGrande(q, torta ? 1 : 0, torta && ms < 2100 ? -1 : 0);
-  } else if (ms < 3000) {
+  } else if (ms < 3600) {
     ruidoGrande(q);
-    chiado(q, trecho(ms, 2700, 3000) * 255, 128);
+    chiado(q, trecho(ms, 3300, 3600) * 255, 128);
   } else {
-    surgir(q, SUBTITULO, trecho(ms, 3000, 3500));
+    surgir(q, lcdE.agora, trecho(ms, 3600, 4000));   // do nome direto para o jogo
   }
 }
 
@@ -671,7 +670,7 @@ const Animacao ANIMACOES[] = {           // na mesma ordem de AnimLcd
   { animGolpe, 1000 },     { animGolpe, 1000 },   { animApanha, 1150 },  { animVitoria, 1500 },
   { animNivel, 2200 },     { animMorte, 2750 },   { animRebobina, 1300 }, { animBau, 1450 },
   { animChave, 1500 },     { animTrancada, 1100 }, { animAltar, 1650 },  { animFita, 1350 },
-  { animFugiu, 1000 },     { animFim, 4850 },     { animLigar, 4200 }
+  { animFugiu, 1000 },     { animFim, 4850 },     { animLigar, 4050 }
 };
 static_assert(sizeof(ANIMACOES) / sizeof(ANIMACOES[0]) == LCD_QUANTAS, "faltou uma animacao na tabela");
 
