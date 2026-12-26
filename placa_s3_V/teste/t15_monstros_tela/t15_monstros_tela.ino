@@ -209,6 +209,9 @@ void escreverTextos(bool achou) {
   quadro.setTextColor(0x7BEF);
   snprintf(linha, sizeof(linha), "%d de %d", atual + 1, QUANTOS);
   quadro.drawString(linha, 6, 232);
+  snprintf(linha, sizeof(linha), "flash %lu MB, PSRAM %lu MB", (unsigned long)(ESP.getFlashChipSize() >> 20),
+           (unsigned long)((ESP.getPsramSize() + 500000) >> 20));
+  quadro.drawString(linha, 6, 252);
   quadro.drawString("Encoste no botao: proximo", 6, 292);
   grande.clearClipRect();
   quadro.pushSprite(0, 0);
@@ -234,6 +237,34 @@ void mostrar(uint8_t qual) {
   sumicoEm = 0;
 }
 
+// Sem PSRAM não dá para guardar as imagens. Aqui a tela diz qual é o motivo.
+void avisarMemoria(uint32_t psram, bool quadroOk) {
+  char linha[40];
+  grande.fillScreen(TFT_BLACK);
+  grande.setFont(&fonts::Font2);
+  grande.setTextColor(TFT_RED);
+#ifdef BOARD_HAS_PSRAM
+  grande.drawString("PSRAM LIGADA NA IDE,", 10, 40);
+  grande.drawString("MAS A PLACA NAO ACHOU", 10, 60);
+  const char* motivo = "A opcao esta certa. Me avise.";
+#else
+  grande.drawString("GRAVADO SEM PSRAM", 10, 40);
+  const char* motivo = "Ferramentas > PSRAM > OPI";
+#endif
+  grande.setTextColor(TFT_WHITE);
+  grande.drawString(motivo, 10, 90);
+  snprintf(linha, sizeof(linha), "flash: %lu MB", (unsigned long)(ESP.getFlashChipSize() >> 20));
+  grande.drawString(linha, 10, 130);
+  snprintf(linha, sizeof(linha), "PSRAM: %lu KB", (unsigned long)(psram >> 10));
+  grande.drawString(linha, 10, 150);
+  snprintf(linha, sizeof(linha), "quadro: %s", quadroOk ? "OK" : "FALHOU");
+  grande.drawString(linha, 10, 170);
+  snprintf(linha, sizeof(linha), "chip: %s", ESP.getChipModel());
+  grande.drawString(linha, 10, 190);
+  Serial.println(motivo);
+  while (true) delay(1000);
+}
+
 void setup() {
   Serial.begin(115200);
   delay(1500);
@@ -249,14 +280,11 @@ void setup() {
   grande.setRotation(0);
   quadro.setPsram(true);
   quadro.setColorDepth(16);
-  if (quadro.createSprite(240, 320) == nullptr || ESP.getPsramSize() == 0) {
-    Serial.println("Marque Ferramentas > PSRAM > OPI PSRAM e grave de novo");
-    grande.fillScreen(TFT_BLACK);
-    grande.setTextColor(TFT_RED);
-    grande.setFont(&fonts::Font2);
-    grande.drawString("LIGUE A OPI PSRAM", 20, 150);
-    while (true) delay(1000);
-  }
+  uint32_t psram = ESP.getPsramSize();
+  bool quadroOk = quadro.createSprite(240, 320) != nullptr;
+  Serial.printf("[MEMORIA] flash %lu MB · PSRAM %lu KB · quadro %s\n", (unsigned long)(ESP.getFlashChipSize() >> 20),
+                (unsigned long)(psram >> 10), quadroOk ? "OK" : "FALHOU");
+  if (!quadroOk || psram == 0) avisarMemoria(psram, quadroOk);
   quadro.fillScreen(TFT_BLACK);
 
   spiSD.begin(SD_SCK, SD_MISO, SD_MOSI, SD_CS);
