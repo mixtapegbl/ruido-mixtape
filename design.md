@@ -83,6 +83,10 @@ RPG de exploração de salas e batalhas por turnos, jogado em duas ESP32-S3: uma
 - **Barra de precisão:** um cursor corre no **OLED** da Placa E (128 pixels, liso); OK perto do centro = crítico. Sem OLED, cai para a linha de baixo do 16x2.
 - **Intenção do inimigo:** ícone grande no **OLED** (espada, escudo ou caveira); o 16x2 fica com o texto.
 - **Defesa ativa:** o OLED mostra o "AGORA!" no tempo certo; o buzzer dá o sinal.
+- **O tempo do OK é medido no PEDAL**, por interrupção. O AMP recebe "apertou aos 812 ms", então o atraso do rádio não estraga a mira.
+- **Errar a defesa** sobe 3 de Corrupção. **Subir de nível** enche vida e mana. A defesa perfeita também evita o truque.
+- **O número do dano** aparece inteiro e se desfaz em chiado.
+- **Troca de área:** o mau contato do fio toma as telas, mostra "ÁREA N" e firma no mapa novo (o desenho muda no máximo 3 vezes por segundo, por causa da epilepsia).
 
 ### 5.1 Fórmula de dano (proposta do Claude)
 ```
@@ -99,15 +103,17 @@ dano = Ataque × Poder × (20 / (20 + Defesa_do_alvo)) × Elemento × Clima × P
 - **Quem age primeiro:** maior Velocidade. Empate = o jogador.
 - **Fugir:** 100% de chance contra inimigos comuns, mas custa 10% da Sucata que você carrega. Não dá para fugir de chefes.
 
-**Inimigos base por área** (os detalhes de cada um mudam em cima disso)
-| Área | Vida | Ataque | Defesa | Sucata ao vencer |
-|---|---|---|---|---|
-| 1 Fábrica | 22 | 6 | 3 | 5 |
-| 2 Esgoto | 55 | 12 | 6 | 15 |
-| 3 Rádio | 100 | 20 | 10 | 35 |
-| 4 Catedral | 170 | 30 | 15 | 65 |
-| 5 Núcleo | 260 | 42 | 21 | 110 |
-- **Chefe:** Vida ×6, Ataque ×1,3 e Sucata ×10 do inimigo da área.
+**Inimigos base por área** (os detalhes de cada um mudam em cima disso). Números medidos em 26/12 com um robô jogando 48 partidas inteiras:
+| Área | Vida | Ataque | Defesa | Sucata | XP |
+|---|---|---|---|---|---|
+| 1 Fábrica | 22 | 6 | 3 | 5 | 10 |
+| 2 Esgoto | 48 | 11 | 6 | 15 | 30 |
+| 3 Rádio | 85 | 18 | 10 | 35 | 70 |
+| 4 Catedral | 135 | 26 | 15 | 65 | 130 |
+| 5 Núcleo | 200 | 35 | 21 | 110 | 220 |
+- **Chefe:** Sucata e XP ×10; vida e ataque próprios (tabela `INIMIGOS` do `batalha.h`).
+- **A fita gasta:** cada morte para um chefe deixa ele 7% mais fraco (até 42%). Ninguém fica preso para sempre.
+- **Mortes por partida no teste:** quase 0 com ótima mira, 2 com mira média, 6 com mira ruim. Todas chegaram ao fim.
 
 - **Fraquezas por tipo (proposta do Claude [ok]):**
   - Cada inimigo tem um **corpo**: **Máquina**, **Carne** ou **Espectro**.
@@ -698,8 +704,8 @@ NUNCA USAR: 6 a 11 (flash) · 1 e 3 (USB/Serial) · cuidado no boot: 0, 2, 12, 1
    ✅ Fio AMP ↔ CAIXA (`t7_uart_simples`, 30/11)
    ✅ WAV do SD do AMP tocando na CAIXA pelo fio (`t8_wav_envia` + `t8_wav_toca`, 30/11: "tocou super bem"): 921600 baud,
       convertido para 22 kHz mono (44 KB/s de 92 KB/s do fio); a CAIXA pede cada pedaço de 512 bytes
-4. Mapa de salas com névoa
-5. Batalha simples (1 inimigo, barra de precisão)
+4. ✅ Mapa de salas com névoa (5 áreas em `/mapas/area1.json` a `area5.json`)
+5. ✅ Batalha: 20 inimigos, mira, defesa, altar e Fita Perdida (testada no simulador em 26/12; falta nas placas)
 6. Save no SD
 7. Conteúdo: áreas, inimigos, história
 8. Extras: RTC, DHT11, encoder, portal Wi-Fi
@@ -708,9 +714,9 @@ NUNCA USAR: 6 a 11 (flash) · 1 e 3 (USB/Serial) · cuidado no boot: 0, 2, 12, 1
 
 ## 15. Arte e sprites
 ### 15.1 Formato
-- **Desenhar e guardar em PNG** (fundo transparente). A LovyanGFX desenha PNG e BMP direto do SD (`drawPngFile` / `drawBmpFile`), então os seus testes em BMP continuam valendo.
-- **Se algum PNG ficar lento** (sprites grandes ou animação), converter para `.bin` em RGB565 com um script Python no PC: carrega instantâneo, sem decodificar. Decidir isso na etapa 1, medindo o tempo.
-- **Tamanhos:** tiles 16x16 · inimigos 64x64 · chefes 96x96 · herói 48x48 no mapa e 64x64 na batalha.
+- **Arquivo `.spr`** em `/sprites`: "RSPR", largura, altura e os pontos em RGB565 (rosa `F81F` = transparente). Lê do SD em 40 a 100 ms, sem decodificar.
+- **Tamanhos:** cena da luta 240x176 · monstros até 184x155 · chefes até 232x174.
+- **Quem gera:** `ferramentas/sprites/` (`monstros.py` e `fundos.py` desenham, `converter.py` transforma em `.spr`).
 - **Paleta fixa de 32 cores** para tudo combinar: tons de ferrugem, azul-petróleo, cinza industrial, vermelho sangue e o **laranja MIXTAPE `#FF9800`** como cor de destaque. O site **Lospec** tem paletas prontas de pixel art.
 - **Programas gratuitos:** LibreSprite (PC) ou Piskel (navegador). O Aseprite é pago, mas é o padrão da pixel art.
 
