@@ -1,9 +1,11 @@
 // ============================================================================
 // RUÍDO — uma MIXTAPE de terror
-// PEDAL · Placa E (controle) — botões, encoder, LCD, OLED, DHT11 e som
-// Testa: LCD 16x2, OLED 0.96" (SSD1306), 5 botões (clique e segurar), encoder EC11
-//        com clique, buzzer, LED RGB, DHT11, LED onboard e o rádio nos dois sentidos.
-// Grave o AMP na Placa V. Ponto de partida: teste 3.
+// PEDAL · Placa E (controle) — botões, encoder, LCD, OLED, DHT11 e buzzer
+// Grave o AMP na Placa V.
+//
+// Na luta o OLED mostra o que o inimigo vai fazer, a barra do ataque e a hora da
+// defesa. O tempo do OK é medido aqui, no instante do aperto: o atraso do rádio
+// não estraga a mira.
 //
 // Arduino IDE: ESP32S3 Dev Module · Flash 16MB · PSRAM OPI
 // Bibliotecas: "LiquidCrystal I2C" (Frank de Brabander), "DHT sensor library" (Adafruit)
@@ -63,6 +65,26 @@ volatile bool lcdApagado = true;         // o LCD está com outro texto (ex.: SE
 Mensagem lcdRecebido;
 uint32_t contadorEnvio = 0;
 
+// --- LUTA: o que o AMP mandou para o OLED ------------------------------------
+struct CenaDaLuta {
+  uint8_t tela = OLED_NORMAL;            // CenaOled
+  uint8_t intencao = 0;
+  uint8_t zona = 14;                     // metade da zona de crítico, em %
+  float tempo = 1000;                    // barra: ms por passada · defesa: ms até o golpe
+  uint32_t numero = 0;
+  uint32_t inicio = 0;                   // quando ela começou, no relógio desta placa
+  char titulo[17] = "", texto[17] = "";
+};
+CenaDaLuta cenaChegando, cena;           // a primeira o rádio escreve; a segunda o loop usa
+volatile bool chegouCena = false;
+volatile uint32_t ultimaCena = 0;        // millis da última mensagem de luta
+portMUX_TYPE travaCena = portMUX_INITIALIZER_UNLOCKED;
+
+// o aperto do OK na barra e na defesa é pego por interrupção
+volatile bool golpeArmado = false, golpeChegou = false;
+volatile uint32_t golpeEm = 0;
+bool jaGolpeou = false;                  // um golpe por cena
+
 // --- BOTÕES: debounce + segurar 2 s ----------------------------------------
 struct EstadoBotao {
   uint8_t pino;
@@ -86,6 +108,16 @@ void IRAM_ATTR lerEncoder() {
   encUltimo = agora;
   if (acumulado >= TRANSICOES_POR_CLIQUE)  { encPassos++; acumulado = 0; }
   if (acumulado <= -TRANSICOES_POR_CLIQUE) { encPassos--; acumulado = 0; }
+}
+
+void IRAM_ATTR aoApertarOk() {
+  if (!golpeArmado) return;
+  uint32_t agora = millis();
+  delayMicroseconds(60);                 // pulso mais curto que isso é ruído do fio
+  if (digitalRead(BTN_OK) == HIGH && digitalRead(ENC_SW) == HIGH) return;
+  golpeArmado = false;
+  golpeEm = agora;
+  golpeChegou = true;
 }
 
 // --- LEDs e som ---------------------------------------------------------------
@@ -120,6 +152,26 @@ void aoReceber(const esp_now_recv_info_t* info, const uint8_t* dados, int tam) {
       lcdApagado = false;
       chegouLcd = true;
     }
+  } else if (m->tipo == MSG_BATALHA) {
+    uint32_t inicio = millis() - (uint32_t)m->umidade;
+    ultimaCena = millis();
+    portENTER_CRITICAL(&travaCena);
+    CenaDaLuta& c = cenaChegando;
+    if (c.numero != m->contador || c.tela != m->botao) {
+      c.tela = m->botao;
+      c.intencao = m->acao;
+      c.zona = m->giro;
+      c.tempo = m->temperatura;
+      c.numero = m->contador;
+      c.inicio = inicio;
+      memcpy(c.titulo, m->linha1, sizeof(c.titulo));
+      memcpy(c.texto, m->linha2, sizeof(c.texto));
+      chegouCena = true;
+    } else if ((int32_t)(c.inicio - inicio) > 0) {
+      c.inicio = inicio;                 // esta repetição atrasou menos: acerta o relógio
+      chegouCena = true;
+    }
+    portEXIT_CRITICAL(&travaCena);
   }
 }
 
@@ -150,6 +202,16 @@ void enviarBotao(uint8_t botao, uint8_t acao, int8_t giro = 0) {
   Serial.printf("-> %s %s\n", NOMES[botao], botao == B_ENC_GIRO ? (giro > 0 ? "+1" : "-1") : (acao == SEGUROU ? "(segurou)" : ""));
 }
 
+void enviarGolpe(float ms) {
+  Mensagem m = {};
+  m.tipo = MSG_GOLPE;
+  m.botao = cena.tela;
+  m.temperatura = ms;
+  m.umidade = cena.numero;
+  enviar(m, 5);
+  Serial.printf("-> GOLPE aos %.0f ms\n", ms);
+}
+
 bool iniciarRadio() {
   WiFi.mode(WIFI_STA);
   WiFi.disconnect();
@@ -165,7 +227,89 @@ bool iniciarRadio() {
   return esp_now_add_peer(&peer) == ESP_OK;
 }
 
-// --- OLED ---------------------------------------------------------------------
+// --- OLED NA LUTA ---------------------------------------------------------------
+void textoNoMeio(const char* t, int y, uint8_t tamanho) {
+  oled.setTextSize(tamanho);
+  int x = (128 - (int)strlen(t) * 6 * tamanho) / 2;
+  oled.setCursor(x < 0 ? 0 : x, y);
+  oled.print(t);
+}
+
+void iconeIntencao(int x, int y) {
+  switch (cena.intencao) {
+    case VAI_ATACAR:                                       // lâmina
+      oled.fillTriangle(x + 6, y + 26, x + 28, y, x + 33, y + 5, SSD1306_WHITE);
+      oled.fillTriangle(x + 6, y + 26, x + 11, y + 31, x + 33, y + 5, SSD1306_WHITE);
+      oled.fillRect(x, y + 30, 12, 6, SSD1306_WHITE);
+      break;
+    case VAI_FORTE:                                        // caveira
+      oled.fillCircle(x + 17, y + 13, 13, SSD1306_WHITE);
+      oled.fillRect(x + 9, y + 23, 17, 12, SSD1306_WHITE);
+      oled.fillCircle(x + 11, y + 13, 4, SSD1306_BLACK);
+      oled.fillCircle(x + 23, y + 13, 4, SSD1306_BLACK);
+      oled.fillTriangle(x + 17, y + 18, x + 14, y + 23, x + 20, y + 23, SSD1306_BLACK);
+      for (int k = 0; k < 3; k++) oled.drawFastVLine(x + 13 + k * 4, y + 28, 7, SSD1306_BLACK);
+      break;
+    case VAI_GUARDAR:                                      // escudo
+      oled.fillRect(x + 3, y + 1, 29, 17, SSD1306_WHITE);
+      oled.fillTriangle(x + 3, y + 18, x + 31, y + 18, x + 17, y + 35, SSD1306_WHITE);
+      oled.fillRect(x + 15, y + 6, 5, 20, SSD1306_BLACK);
+      oled.fillRect(x + 8, y + 11, 19, 5, SSD1306_BLACK);
+      break;
+    default:                                               // raio
+      oled.fillTriangle(x + 21, y, x + 4, y + 20, x + 19, y + 18, SSD1306_WHITE);
+      oled.fillTriangle(x + 14, y + 15, x + 30, y + 13, x + 10, y + 35, SSD1306_WHITE);
+      break;
+  }
+}
+
+void desenharOledDaLuta() {
+  uint32_t ms = (golpeChegou || jaGolpeou) ? golpeEm - cena.inicio : millis() - cena.inicio;
+  oled.clearDisplay();
+  oled.setTextColor(SSD1306_WHITE);
+
+  if (cena.tela == OLED_INTENCAO) {
+    const char* CURTO[] = { "ATACA", "FORTE!", "PROTEGE", "TRUQUE" };
+    textoNoMeio(cena.titulo, 0, 1);
+    oled.drawFastHLine(0, 11, 128, SSD1306_WHITE);
+    iconeIntencao(2, 20);
+    oled.setTextSize(1);
+    oled.setCursor(44, 20);
+    oled.print("Ele vai:");
+    oled.setTextSize(2);
+    oled.setCursor(42, 34);
+    oled.print(CURTO[cena.intencao & 3]);
+
+  } else if (cena.tela == OLED_BARRA) {
+    textoNoMeio("OK NO CENTRO", 2, 1);
+    oled.drawRect(0, 20, 128, 30, SSD1306_WHITE);
+    int zona = 62 * cena.zona / 100;
+    oled.fillRect(64 - zona, 20, zona * 2, 30, SSD1306_WHITE);
+    float p = ms > cena.tempo * BARRA_PASSADAS ? 1 : posicaoBarra(ms, cena.tempo);
+    int x = 64 + (int)(p * 60);
+    oled.fillRect(x - 2, 14, 5, 42, SSD1306_INVERSE);
+
+  } else if (cena.tela == OLED_DEFESA) {
+    bool agora = fabsf((float)ms - cena.tempo) <= 90;
+    float falta = 1.0f - ms / cena.tempo;
+    if (falta < -0.12f) falta = -0.12f;
+    int d = 10 + (int)(falta * 50);
+    if (agora) oled.fillRect(0, 14, 128, 50, SSD1306_WHITE);
+    uint16_t cor = agora ? SSD1306_BLACK : SSD1306_WHITE;
+    textoNoMeio(agora ? "AGORA!" : "OK QUANDO FECHAR", 2, 1);
+    oled.fillCircle(64, 39, 6, cor);
+    oled.fillRect(64 - d - 4, 18, 4, 42, cor);
+    oled.fillRect(64 + d, 18, 4, 42, cor);
+
+  } else {
+    textoNoMeio(cena.titulo, 4, 1);
+    oled.drawFastHLine(0, 16, 128, SSD1306_WHITE);
+    textoNoMeio(cena.texto, strlen(cena.texto) <= 10 ? 30 : 34, strlen(cena.texto) <= 10 ? 2 : 1);
+  }
+  oled.display();
+}
+
+// --- OLED NO MAPA ---------------------------------------------------------------
 void desenharOled() {
   if (!oledOk) return;
   oled.clearDisplay();
@@ -222,6 +366,8 @@ void setup() {
   encUltimo = (digitalRead(ENC_A) << 1) | digitalRead(ENC_B);
   attachInterrupt(digitalPinToInterrupt(ENC_A), lerEncoder, CHANGE);
   attachInterrupt(digitalPinToInterrupt(ENC_B), lerEncoder, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(BTN_OK), aoApertarOk, FALLING);
+  attachInterrupt(digitalPinToInterrupt(ENC_SW), aoApertarOk, FALLING);
 
   Wire.begin(I2C_SDA, I2C_SCL);
   Wire.setClock(400000);
@@ -243,8 +389,52 @@ void setup() {
   lcd.setCursor(0, 1); lcd.print("Procurando V...");
 }
 
+// na barra e na defesa o OK vale pelo instante do aperto
+bool cenaDeMira() { return cena.tela == OLED_BARRA || cena.tela == OLED_DEFESA; }
+
+void cuidarDaLuta() {
+  if (chegouCena) {
+    portENTER_CRITICAL(&travaCena);
+    CenaDaLuta nova = cenaChegando;
+    chegouCena = false;
+    portEXIT_CRITICAL(&travaCena);
+    if (nova.numero != cena.numero || nova.tela != cena.tela) {
+      golpeArmado = false;
+      golpeChegou = false;
+      jaGolpeou = false;
+    }
+    cena = nova;
+    oledMudou = true;
+  }
+  // o AMP repete a cena 4 vezes por segundo: se parou, a luta acabou ou o rádio caiu
+  if (cena.tela != OLED_NORMAL && millis() - ultimaCena > 2500) {
+    golpeArmado = false;
+    cena = CenaDaLuta();
+    portENTER_CRITICAL(&travaCena);
+    cenaChegando = CenaDaLuta();
+    portEXIT_CRITICAL(&travaCena);
+    oledMudou = true;
+  }
+  if (!cenaDeMira()) return;
+
+  // só arma com o OK solto: quem entrou na cena segurando precisa soltar antes
+  if (!golpeArmado && !golpeChegou && !jaGolpeou && millis() - cena.inicio >= 100) {
+    const EstadoBotao& ok = botoes[B_OK];
+    const EstadoBotao& giro = botoes[B_ENC_SW];
+    bool soltos = digitalRead(BTN_OK) == HIGH && digitalRead(ENC_SW) == HIGH && !ok.apertado && !giro.apertado;
+    if (soltos && millis() - ok.ultimaMudanca > 30 && millis() - giro.ultimaMudanca > 30) golpeArmado = true;
+  }
+  if (golpeChegou) {
+    jaGolpeou = true;
+    golpeChegou = false;
+    enviarGolpe(golpeEm - cena.inicio);
+    bip(2200, 25);
+  }
+}
+
 void loop() {
   uint32_t agora = millis();
+  cuidarDaLuta();
 
   // --- botões ---
   for (uint8_t i = 0; i < QTD_BOTOES; i++) {
@@ -253,7 +443,14 @@ void loop() {
     if (lido != b.apertado && agora - b.ultimaMudanca > 30) {   // debounce 30 ms
       b.ultimaMudanca = agora;
       b.apertado = lido;
-      if (lido) { b.desde = agora; b.segurouEnviado = false; }
+      if (lido) {
+        b.desde = agora;
+        b.segurouEnviado = false;
+        if (i == B_OK || i == B_ENC_SW) {        // o OK responde ao apertar, sem esperar soltar
+          b.segurouEnviado = true;
+          if (!cenaDeMira()) { enviarBotao(i, CLIQUE); bip(1800, 30); }
+        }
+      }
       else if (!b.segurouEnviado) { enviarBotao(i, CLIQUE); bip(1800, 30); }
     }
     if (b.apertado && !b.segurouEnviado && agora - b.desde >= 2000) {
@@ -274,7 +471,7 @@ void loop() {
     ultimoPing = agora;
     Mensagem m = {}; m.tipo = MSG_PING; enviar(m);
   }
-  if (agora - ultimoClima >= 5000) {        // no jogo vai ser a cada 30 s
+  if (agora - ultimoClima >= 5000 && !cenaDeMira()) {   // ler o DHT trava a placa por uns ms
     ultimoClima = agora;
     Mensagem m = {}; m.tipo = MSG_CLIMA;
     m.temperatura = dht.readTemperature();
@@ -316,11 +513,12 @@ void loop() {
     }
   }
 
-  // --- OLED (no máximo 20 vezes por segundo) ---
+  // --- OLED: na mira ele se mexe sempre; fora dela, só quando algo muda ---
   static uint32_t ultimoOled = 0;
-  if (oledMudou && agora - ultimoOled >= 50) {
+  if (cenaDeMira() ? agora - ultimoOled >= 30 : oledMudou && agora - ultimoOled >= 50) {
     ultimoOled = agora;
     oledMudou = false;
-    desenharOled();
+    if (cena.tela == OLED_NORMAL) desenharOled();
+    else if (oledOk) desenharOledDaLuta();
   }
 }

@@ -1,0 +1,141 @@
+{
+  "area": 2,
+  "nome": "Esgoto",
+  "inicio": 0,
+  "salas": [
+    {
+      "id": 0,
+      "x": 2,
+      "y": 4,
+      "tipo": "inicio",
+      "nome": "Escada molhada",
+      "texto": "Luz la em cima",
+      "saidas": {
+        "n": 2,
+        "l": 4,
+        "o": 1
+      }
+    },
+    {
+      "id": 1,
+      "x": 1,
+      "y": 4,
+      "tipo": "altar",
+      "nome": "Altar de canos",
+      "texto": "Agua limpa",
+      "saidas": {
+        "l": 0
+      }
+    },
+    {
+      "id": 2,
+      "x": 2,
+      "y": 3,
+      "tipo": "vazio",
+      "nome": "Calha rachada",
+      "texto": "Rato te encara",
+      "saidas": {
+        "s": 0,
+        "l": 7,
+        "o": 3
+      }
+    },
+    {
+      "id": 3,
+      "x": 1,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Canal escuro",
+      "texto": "Dentes no escuro",
+      "saidas": {
+        "n": 5,
+        "l": 2,
+        "o": 6
+      },
+      "inimigo": "sanguessuga_cobre"
+    },
+    {
+      "id": 4,
+      "x": 3,
+      "y": 4,
+      "tipo": "inimigo",
+      "nome": "Ninho de limo",
+      "texto": "A agua se mexe",
+      "saidas": {
+        "o": 0
+      },
+      "inimigo": "crocodilo_lata"
+    },
+    {
+      "id": 5,
+      "x": 1,
+      "y": 2,
+      "tipo": "bau",
+      "nome": "Mala boiando",
+      "texto": "Fecho oxidado",
+      "saidas": {
+        "n": 8,
+        "s": 3
+      }
+    },
+    {
+      "id": 6,
+      "x": 0,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Fossa funda",
+      "texto": "Bolhas subindo",
+      "saidas": {
+        "n": 9,
+        "l": 3
+      },
+      "inimigo": "fungo_eco"
+    },
+    {
+      "id": 7,
+      "x": 3,
+      "y": 3,
+      "tipo": "altar",
+      "nome": "Fonte limpa",
+      "texto": "Velas acesas",
+      "saidas": {
+        "o": 2
+      }
+    },
+    {
+      "id": 8,
+      "x": 1,
+      "y": 1,
+      "tipo": "porta",
+      "nome": "Grade enferrujada",
+      "texto": "Registro duro",
+      "saidas": {
+        "n": 10,
+        "s": 5
+      },
+      "tranca": true
+    },
+    {
+      "id": 9,
+      "x": 0,
+      "y": 2,
+      "tipo": "chave",
+      "nome": "Posto do zelador",
+      "texto": "Chave com limo",
+      "saidas": {
+        "s": 6
+      }
+    },
+    {
+      "id": 10,
+      "x": 1,
+      "y": 0,
+      "tipo": "chefe",
+      "nome": "Boca do bueiro",
+      "texto": "Ela tem fome",
+      "saidas": {
+        "s": 8
+      }
+    }
+  ]
+}

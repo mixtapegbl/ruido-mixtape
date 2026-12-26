@@ -1,24 +1,28 @@
 // ============================================================================
 // RUÍDO — uma MIXTAPE de terror
-// AMP · Placa V (console) — o jogo roda aqui
-// Ponto de partida: teste 4 (mapa de salas com névoa). Grave o PEDAL na Placa E.
+// AMP · Placa V (console) — o jogo inteiro roda aqui
+// Grave o PEDAL na Placa E e deixe a CAIXA (som) com o t11_mistura_toca.
 //
-// Controles (Placa E):
-//   CIMA / BAIXO / girar o encoder -> escolhe a saída
-//   OK / apertar o encoder         -> anda pela saída escolhida
-//   MENU                           -> +10 de Corrupção (teste da barra)
-//   VOLTAR (segurar 2 s)           -> recomeça o mapa
+// Arquivos desta pasta:
+//   amp.ino          mapa, música, rádio e telas
+//   batalha.h        a luta: inimigos, habilidades, itens e números do jogo
+//   imagens.h        lê os monstros do cartão e desenha a cena
+//   mapas_padrao.h   mapas de reserva, se faltar o arquivo no cartão
+//
+// No mapa (Placa E):                      Na luta:
+//   CIMA / BAIXO / girar = saída            CIMA / BAIXO / girar = opção
+//   OK = anda                               OK = confirma, acerta a barra, defende
+//   MENU = usar item                        VOLTAR = volta no menu
+//   VOLTAR (segurar 2 s) = novo jogo
 //
 // Sem o PEDAL dá para jogar pelo Monitor Serial (115200), uma letra por vez:
-//   w = CIMA   s = BAIXO   e = OK   m = MENU   r = recomeça   i = informações
-// A última linha da tela 2.0" mostra se o PEDAL está chegando e qual foi o último botão.
+//   w = CIMA   s = BAIXO   e = OK   v = VOLTAR   m = MENU   r = novo jogo
+//   + / - = volume da música   i = informações
+//   l = lutar já com um monstro desta área   c = chefe desta área   p = próxima área (para testar)
 //
-// Música: lê /som/fabrica.wav (explorando) e /som/chefe.wav (sala do chefe) do SD e manda
-// pelo fio para a CAIXA, que precisa estar com o t11_mistura_toca gravado.
-//   AMP 39 (TX) -> CAIXA 16 (RX2)   ·   AMP 40 (RX) <- CAIXA 17 (TX2)   ·   GND com GND
-//   Monitor Serial:  + / - = volume da música
-//
-// Mapa: lê /mapas/area1.json do SD. Sem SD, usa o mapa embutido abaixo.
+// No cartão: /mapas/area1.json a area5.json · /sprites/*.spr · /som/fabrica.wav e chefe.wav
+//   (opcionais: /som/area2.wav ... area5.wav e /som/batalha.wav)
+// Fio do som: AMP 39 (TX) -> CAIXA 16 · AMP 40 (RX) <- CAIXA 17 · GND com GND
 // Arduino IDE: ESP32S3 Dev Module · Flash 16MB · PSRAM OPI
 // Biblioteca: ArduinoJson (Benoit Blanchon), versão 7
 // ============================================================================
@@ -58,26 +62,7 @@ SPIClass spiSD(HSPI);        // barramento SPI só do cartão SD
 
 #include "../../comum/mensagem.h"   // Mensagem, MACs e canal do rádio
 
-// --- MAPA EMBUTIDO (igual ao /mapas/area1.json) -----------------------------
-const char MAPA_PADRAO[] PROGMEM = R"json(
-{
-  "area": 1,
-  "nome": "Fabrica",
-  "inicio": 0,
-  "salas": [
-    { "id": 0, "x": 2, "y": 4, "tipo": "inicio",  "nome": "Linha de montagem", "texto": "Esteira parada",   "saidas": { "n": 1 } },
-    { "id": 1, "x": 2, "y": 3, "tipo": "vazio",   "nome": "Corredor de graxa", "texto": "Cheiro de oleo",   "saidas": { "s": 0, "o": 2, "l": 3, "n": 5 } },
-    { "id": 2, "x": 1, "y": 3, "tipo": "inimigo", "nome": "Deposito",          "texto": "Rato-Fio a vista", "saidas": { "l": 1, "n": 4 } },
-    { "id": 3, "x": 3, "y": 3, "tipo": "bau",     "nome": "Almoxarifado",      "texto": "Um bau velho",     "saidas": { "o": 1 } },
-    { "id": 4, "x": 1, "y": 2, "tipo": "altar",   "nome": "Capela do turno",   "texto": "Altar de sucata",  "saidas": { "s": 2, "n": 6 } },
-    { "id": 5, "x": 2, "y": 2, "tipo": "porta",   "nome": "Portao de carga",   "texto": "Portao aberto",    "saidas": { "s": 1, "n": 7 }, "tranca": true },
-    { "id": 6, "x": 1, "y": 1, "tipo": "chave",   "nome": "Vestiario",         "texto": "Armario aberto",   "saidas": { "s": 4 } },
-    { "id": 7, "x": 2, "y": 1, "tipo": "vazio",   "nome": "Esteira norte",     "texto": "Vozes ao norte..", "saidas": { "s": 5, "n": 8, "l": 9 } },
-    { "id": 8, "x": 2, "y": 0, "tipo": "chefe",   "nome": "Sala da Esteira",   "texto": "ESTEIRA-MAE!",     "saidas": { "s": 7 } },
-    { "id": 9, "x": 3, "y": 1, "tipo": "inimigo", "nome": "Prensas",           "texto": "Prensa Viva!",     "saidas": { "o": 7 } }
-  ]
-}
-)json";
+#include "mapas_padrao.h"           // mapas de reserva
 
 // --- TELA 2.0" ST7789 (240x320) ---------------------------------------------
 class TelaGrande : public lgfx::LGFX_Device {
@@ -149,7 +134,7 @@ public:
       c.offset_y = 2;
       c.readable   = false;
       c.invert     = false;
-      c.rgb_order  = true;
+      c.rgb_order  = false;   // era true: o laranja saía azul (foto de 26/12)
       c.bus_shared = true;    // fios só dela (12/11), mas o controlador SPI3 é dividido com o SD
       _panel.config(c); }
     { auto c = _luz.config();
@@ -187,21 +172,37 @@ struct Sala {
   int8_t saida[4];           // id da sala vizinha ou -1
   bool tranca;
   bool visitada;
-  bool resolvida;            // baú aberto, chave pega, etc.
+  bool resolvida;            // baú aberto, chave pega, monstro vencido
+  int8_t inimigo;            // número na tabela INIMIGOS, ou -1
 };
 Sala salas[MAX_SALAS];
 uint8_t qtdSalas = 0;
 char nomeArea[24] = "";
-int8_t salaAtual = 0, salaInicio = 0;
+int8_t salaAtual = 0, salaInicio = 0, salaAnterior = 0;
+int area = 1;
 uint8_t saidaEscolhida = 0;  // índice dentro da lista de saídas existentes
 
-// --- JOGADOR (valores de teste) -------------------------------------------------
+// --- JOGADOR (nível, ataque e defesa ficam no batalha.h) ------------------------
 int vida = 40, vidaMax = 40, mana = 10, manaMax = 10, corrupcao = 0, sucata = 0;
 bool temChave = false;
 char evento[17] = "";        // linha 2 do LCD
 
 bool sdOk = false;
 bool mapaDoSd = false;
+bool cartaoCaiu = false;     // parou de responder: o jogo tenta religar sozinho
+bool fimDeJogo = false;
+
+// menu de itens no mapa
+bool menuAberto = false;
+uint8_t menuOpcao = 0;
+
+// o que volta quando você morre: o estado do último altar
+struct Altar { int8_t sala; uint32_t xp; int sucata; uint32_t vencidos; };
+Altar altar = { 0, 0, 0, 0 };
+bool altarLimpou = false;    // o altar baixa a Corrupção uma vez por área
+// o que ficou no chão onde você morreu
+struct FitaPerdida { int8_t sala; uint32_t xp; int sucata; };
+FitaPerdida fitaPerdida = { -1, 0, 0 };
 
 // --- RÁDIO ---------------------------------------------------------------------
 #define TAM_FILA 16
@@ -270,48 +271,6 @@ bool iniciarRadio() {
   peer.channel = CANAL_RADIO;
   peer.encrypt = false;
   return esp_now_add_peer(&peer) == ESP_OK;
-}
-
-// --- CARREGAR O MAPA -----------------------------------------------------------
-bool lerMapa(JsonDocument& doc) {
-  // limpa todas as posições antes: os ids do site pulam números (id = y*5 + x)
-  // e as posições vazias não podem guardar restos do mapa anterior
-  memset(salas, 0, sizeof(salas));
-  for (Sala& s : salas) for (int d = 0; d < 4; d++) s.saida[d] = -1;
-  qtdSalas = 0;
-  strlcpy(nomeArea, doc["nome"] | "Area", sizeof(nomeArea));
-  salaInicio = doc["inicio"] | 0;
-  for (JsonObject s : doc["salas"].as<JsonArray>()) {
-    int id = s["id"] | -1;
-    if (id < 0 || id >= MAX_SALAS) continue;
-    Sala& sala = salas[id];
-    sala.x = s["x"] | 0;
-    sala.y = s["y"] | 0;
-    strlcpy(sala.tipo,  s["tipo"]  | "vazio", sizeof(sala.tipo));
-    strlcpy(sala.nome,  s["nome"]  | "",      sizeof(sala.nome));
-    strlcpy(sala.texto, s["texto"] | "",      sizeof(sala.texto));
-    for (int d = 0; d < 4; d++) sala.saida[d] = s["saidas"][CHAVE_DIR[d]] | -1;
-    sala.tranca = s["tranca"] | false;
-    sala.visitada = false;
-    sala.resolvida = false;
-    if (id + 1 > qtdSalas) qtdSalas = id + 1;
-  }
-  return qtdSalas > 0;
-}
-
-void carregarMapa() {
-  JsonDocument doc;
-  mapaDoSd = false;
-  if (sdOk && SD.exists("/mapas/area1.json")) {
-    File f = SD.open("/mapas/area1.json");
-    DeserializationError erro = deserializeJson(doc, f);
-    f.close();
-    if (!erro && lerMapa(doc)) { mapaDoSd = true; Serial.println("[MAPA] /mapas/area1.json do SD"); return; }
-    Serial.printf("[MAPA] Erro no JSON do SD: %s -> usando o mapa embutido\n", erro.c_str());
-  }
-  deserializeJson(doc, MAPA_PADRAO);
-  lerMapa(doc);
-  Serial.println("[MAPA] Mapa embutido");
 }
 
 // --- SOM: MÚSICA DO SD E EFEITOS PELO FIO DA CAIXA (protocolo do teste 11) ------
@@ -418,6 +377,7 @@ void tocarMusica(const char* caminho) {
   if (!strcmp(musicaAtual, caminho)) return;       // já é essa: não recomeça a cada sala
   musicaAtual = caminho;
   tocando = sdOk && abrirWav(caminho);
+  if (sdOk && !tocando && !SD.exists("/som")) cartaoCaiu = true;
   Serial.printf("[SOM] %s: %s\n", caminho, tocando ? "OK" : "nao abriu (confira o cartao)");
   if (tocando) avisarInicio();
 }
@@ -438,6 +398,7 @@ void enviarPedaco() {
   if (lidos == 0) {
     Serial.println("[SOM] O cartao parou de ler: musica desligada");
     tocando = false;
+    cartaoCaiu = true;
     wav.close();
     return;
   }
@@ -485,7 +446,8 @@ void lerCaixa() {
 // chamada em toda volta do loop(): mantém a música andando
 void cuidarDoSom() {
   lerCaixa();
-  for (uint8_t i = 0; i < 8 && tocando && creditos > 0; i++) {
+  // enquanto couber no buffer do fio: na luta a tela demora e a música não pode falhar
+  for (uint8_t i = 0; i < 14 && tocando && creditos > 0 && Serial1.availableForWrite() > 600; i++) {
     creditos--;
     enviarPedaco();
   }
@@ -494,6 +456,88 @@ void cuidarDoSom() {
     caixaConectada = false;
     avisarInicio();
   }
+}
+
+#include "imagens.h"
+#include "batalha.h"
+
+// --- CARREGAR O MAPA -----------------------------------------------------------
+bool lerMapa(JsonDocument& doc) {
+  // limpa todas as posições antes: os ids do site pulam números (id = y*5 + x)
+  // e as posições vazias não podem guardar restos do mapa anterior
+  memset(salas, 0, sizeof(salas));
+  for (Sala& s : salas) for (int d = 0; d < 4; d++) s.saida[d] = -1;
+  qtdSalas = 0;
+  strlcpy(nomeArea, doc["nome"] | "Area", sizeof(nomeArea));
+  salaInicio = doc["inicio"] | 0;
+  for (JsonObject s : doc["salas"].as<JsonArray>()) {
+    int id = s["id"] | -1;
+    if (id < 0 || id >= MAX_SALAS) continue;
+    Sala& sala = salas[id];
+    sala.x = s["x"] | 0;
+    sala.y = s["y"] | 0;
+    strlcpy(sala.tipo,  s["tipo"]  | "vazio", sizeof(sala.tipo));
+    strlcpy(sala.nome,  s["nome"]  | "",      sizeof(sala.nome));
+    strlcpy(sala.texto, s["texto"] | "",      sizeof(sala.texto));
+    for (int d = 0; d < 4; d++) sala.saida[d] = s["saidas"][CHAVE_DIR[d]] | -1;
+    sala.tranca = s["tranca"] | false;
+    sala.visitada = false;
+    sala.resolvida = false;
+    sala.inimigo = -1;
+    if (!strcmp(sala.tipo, "chefe")) sala.inimigo = CHEFE_DA_AREA(area);
+    else if (!strcmp(sala.tipo, "inimigo")) {
+      sala.inimigo = COMUM_DA_AREA(area, id);
+      const char* qual = s["inimigo"] | "";
+      for (uint8_t n = 0; n < QTD_AREAS * 4; n++) if (!strcmp(qual, INIMIGOS[n].chave)) sala.inimigo = n;
+    }
+    if (id + 1 > qtdSalas) qtdSalas = id + 1;
+  }
+  return qtdSalas > 0;
+}
+
+void carregarMapa() {
+  JsonDocument doc;
+  char caminho[24];
+  snprintf(caminho, sizeof(caminho), "/mapas/area%d.json", area);
+  mapaDoSd = false;
+  if (sdOk && SD.exists(caminho)) {
+    File f = SD.open(caminho);
+    DeserializationError erro = deserializeJson(doc, f);
+    f.close();
+    if (!erro && lerMapa(doc)) { mapaDoSd = true; Serial.printf("[MAPA] %s do SD\n", caminho); return; }
+    Serial.printf("[MAPA] Erro no JSON do SD: %s -> usando o mapa de reserva\n", erro.c_str());
+  }
+  deserializeJson(doc, MAPAS_PADRAO[area - 1]);
+  lerMapa(doc);
+  Serial.printf("[MAPA] Area %d: mapa de reserva\n", area);
+}
+
+// toca o primeiro arquivo que existir
+void tocarUma(const char* preferida, const char* reserva) {
+  tocarMusica(sdOk && SD.exists(preferida) ? preferida : reserva);
+}
+
+void musicaDoMapa() {
+  static const char* DA_AREA[] = { "/som/fabrica.wav", "/som/area2.wav", "/som/area3.wav", "/som/area4.wav", "/som/area5.wav" };
+  tocarUma(DA_AREA[area - 1], "/som/fabrica.wav");
+}
+
+// Mau contato no cartão: tenta ligar de novo sem travar o jogo
+void cuidarDoCartao() {
+  static uint32_t ultima = 0;
+  if (!cartaoCaiu || momentoPreciso() || millis() - ultima < 4000) return;
+  ultima = millis();
+  if (wav) wav.close();
+  tocando = false;
+  SD.end();
+  sdOk = SD.begin(SD_CS, spiSD, 20000000) || SD.begin(SD_CS, spiSD, 4000000);
+  Serial.printf("[SD] Religando o cartao: %s\n", sdOk ? "voltou" : "ainda nao");
+  if (!sdOk) return;
+  cartaoCaiu = false;
+  const char* musica = musicaAtual;
+  musicaAtual = "";
+  tocarMusica(musica);
+  if (lutando()) carregarImagensDaLuta();
 }
 
 // --- LÓGICA --------------------------------------------------------------------
@@ -511,21 +555,77 @@ bool salaVista(uint8_t id) {           // visitada ou vizinha de uma visitada
   return false;
 }
 
+uint32_t inimigosVencidos() {
+  uint32_t v = 0;
+  for (uint8_t i = 0; i < qtdSalas; i++) if (salas[i].inimigo >= 0 && salas[i].resolvida) v |= 1UL << i;
+  return v;
+}
+
+void guardarNoAltar(int8_t sala) {
+  altar.sala = sala;
+  altar.xp = xpTotal;
+  altar.sucata = sucata;
+  altar.vencidos = inimigosVencidos();
+}
+
+void pegarFita() {
+  if (fitaPerdida.sala != salaAtual) return;
+  xpTotal += fitaPerdida.xp * 3 / 4;                 // recupera 75%
+  sucata += fitaPerdida.sucata * 3 / 4;
+  fitaPerdida.sala = -1;
+  calcularAtributos();
+  strlcpy(evento, "Achou sua fita!", sizeof(evento));
+  tocarEfeito(FX_ALTAR);
+}
+
+void abrirBau(Sala& s) {
+  s.resolvida = true;
+  sucata += 10 * area;
+  int qual = (salaAtual + area) % 3;
+  itens[qual] = min(9, itens[qual] + 1);
+  if (itens[0] == 0) itens[0] = 1;                   // nunca deixa você sem nenhum óleo
+  const char* CURTO[] = { "Oleo", "Bateria", "Antiest." };
+  snprintf(evento, sizeof(evento), "+%dS$ +1 %s", 10 * area, CURTO[qual]);
+  tocarEfeito(FX_MOEDA);
+}
+
 void entrarNaSala(int8_t id) {
   Sala& s = salas[id];
   bool primeira = !s.visitada;
+  if (id != salaAtual) salaAnterior = salaAtual;
   salaAtual = id;
   s.visitada = true;
   saidaEscolhida = 0;
+  menuAberto = false;
   strlcpy(evento, s.texto, sizeof(evento));
 
-  if (!strcmp(s.tipo, "bau") && !s.resolvida) { s.resolvida = true; sucata += 10; strlcpy(evento, "Bau: +10 Sucata", sizeof(evento)); tocarEfeito(FX_MOEDA); }
+  if (s.inimigo >= 0 && !s.resolvida) {
+    Serial.printf("[SALA %d] %s | LUTA\n", id, s.nome);
+    if (!strcmp(s.tipo, "chefe")) tocarMusica("/som/chefe.wav");
+    else tocarUma("/som/batalha.wav", "/som/chefe.wav");
+    comecarLuta(s.inimigo, area);
+    return;
+  }
+  if (!strcmp(s.tipo, "bau") && !s.resolvida) abrirBau(s);
   else if (!strcmp(s.tipo, "chave") && !s.resolvida) { s.resolvida = true; temChave = true; strlcpy(evento, "Pegou a chave!", sizeof(evento)); tocarEfeito(FX_MOEDA); }
-  else if (!strcmp(s.tipo, "altar")) { vida = vidaMax; mana = manaMax; strlcpy(evento, "Vida/mana cheias", sizeof(evento)); tocarEfeito(FX_ALTAR); }
+  else if (!strcmp(s.tipo, "altar")) {
+    vida = vidaMax;
+    mana = manaMax;
+    if (!altarLimpou && corrupcao > 0) {
+      altarLimpou = true;
+      mudarCorrupcao(-10);
+      strlcpy(evento, "Curado! -10 CORR", sizeof(evento));
+    } else {
+      strlcpy(evento, "Vida/mana cheias", sizeof(evento));
+    }
+    tocarEfeito(FX_ALTAR);
+  }
   else if (!strcmp(s.tipo, "porta") && primeira) { strlcpy(evento, "Chave usada!", sizeof(evento)); tocarEfeito(FX_CRITICO); }
-  else if (!strcmp(s.tipo, "inimigo") && !s.resolvida) { /* batalha: etapa 5 */ }
+  else if (s.inimigo >= 0) strlcpy(evento, "So restou sucata", sizeof(evento));
 
-  tocarMusica(!strcmp(s.tipo, "chefe") ? "/som/chefe.wav" : "/som/fabrica.wav");
+  pegarFita();
+  if (!strcmp(s.tipo, "altar")) guardarNoAltar(id);
+  musicaDoMapa();
   Serial.printf("[SALA %d] %s | %s\n", id, s.nome, evento);
 }
 
@@ -539,16 +639,101 @@ void tentarAndar() {
   entrarNaSala(destino);
 }
 
-void recomecar() {
-  for (uint8_t i = 0; i < qtdSalas; i++) { salas[i].visitada = false; salas[i].resolvida = false; }
-  vida = vidaMax; mana = manaMax; corrupcao = 0; sucata = 0; temChave = false;
+// carrega a área e põe você na entrada dela
+void irParaArea(int qual) {
+  area = qual;
+  temChave = false;
+  altarLimpou = false;
+  desgaste = 0;
+  fitaPerdida.sala = -1;
+  carregarMapa();
+  salaAtual = salaAnterior = salaInicio;
   entrarNaSala(salaInicio);
+  guardarNoAltar(salaInicio);
+}
+
+void recomecar() {
+  luta = Luta();
+  fimDeJogo = false;
+  xpTotal = 0;
+  corrupcao = 0;
+  sucata = 0;
+  itens[0] = 2;
+  itens[1] = 1;
+  itens[2] = 0;
+  for (bool& c : chefeVencido) c = false;
+  calcularAtributos();
+  vida = vidaMax;
+  mana = manaMax;
+  irParaArea(1);
+}
+
+// morreu: volta ao último altar e deixa uma Fita Perdida onde caiu (design.md 11.1)
+void rebobinar() {
+  uint32_t ganhoXp = xpTotal - altar.xp;
+  int ganhoSucata = max(0, sucata - altar.sucata);
+  int quarto = altar.sucata / 4;
+  fitaPerdida.sala = salaAtual;
+  fitaPerdida.xp = ganhoXp;
+  fitaPerdida.sucata = ganhoSucata + quarto;
+  xpTotal = altar.xp;
+  sucata = altar.sucata - quarto;
+  altar.sucata = sucata;
+  for (uint8_t i = 0; i < qtdSalas; i++)
+    if (salas[i].inimigo >= 0) salas[i].resolvida = altar.vencidos & (1UL << i);
+  calcularAtributos();
+  vida = vidaMax;
+  mana = manaMax;
+  if (itens[0] == 0) itens[0] = 1;
+  luta = Luta();
+  salaAtual = altar.sala;
+  entrarNaSala(altar.sala);
+  strlcpy(evento, "Fita rebobinada", sizeof(evento));
+}
+
+// chamada pelo batalha.h quando a luta termina e você aperta OK
+void sairDaLuta(uint8_t fim) {
+  bool eraChefe = luta.chefe;
+  soltarImagem(monstro);
+  if (fim == LUTA_MORREU) {
+    rebobinar();
+  } else if (fim == LUTA_FUGIU) {
+    luta = Luta();
+    int8_t volta = salaAnterior;
+    entrarNaSala(volta);
+    strlcpy(evento, "Voce fugiu", sizeof(evento));
+  } else {
+    luta = Luta();
+    salas[salaAtual].resolvida = true;
+    if (eraChefe && area == QTD_AREAS) {
+      fimDeJogo = true;
+      strlcpy(evento, "SILENCIO.", sizeof(evento));
+    } else if (eraChefe) {
+      pegarFita();                                   // se você já tinha morrido para ele
+      irParaArea(area + 1);
+    } else {
+      strlcpy(evento, "Sala limpa", sizeof(evento));
+      pegarFita();
+      musicaDoMapa();
+    }
+  }
+  pequena.fillScreen(TFT_BLACK);
+  enviarOled();
+  enviarOled();                                      // se um se perder, o OLED não fica preso na luta
 }
 
 // --- TEXTO DO LCD -----------------------------------------------------------------
 void montarLcd(char* l1, char* l2) {
   uint8_t dirs[4];
   uint8_t n = listarSaidas(dirs);
+  if (lutando()) { lcdDaLuta(l1, l2); return; }
+  if (fimDeJogo) { strcpy(l1, "FIM DO LADO A"); strcpy(l2, "OK: novo jogo"); return; }
+  if (menuAberto) {
+    if (menuOpcao < 3) snprintf(l1, 17, ">%-12s x%d", NOME_ITEM[menuOpcao], itens[menuOpcao]);
+    else snprintf(l1, 17, ">Nv%d  XP %lu", nivel, (unsigned long)xpTotal);
+    strlcpy(l2, evento, 17);
+    return;
+  }
   char* p = l1;
   for (uint8_t i = 0; i < n; i++) {
     bool sel = (i == saidaEscolhida % n);
@@ -568,6 +753,7 @@ void enviarLcd() {
 
 // --- DESENHO: TELA GRANDE (MAPA) ---------------------------------------------------
 uint16_t corDoTipo(const Sala& s) {
+  if (s.inimigo >= 0 && s.resolvida) return 0x39C7;       // monstro vencido: cinza escuro
   if (!strcmp(s.tipo, "inicio"))  return TFT_LIGHTGREY;
   if (!strcmp(s.tipo, "inimigo")) return 0xB104;          // vermelho ferrugem
   if (!strcmp(s.tipo, "bau"))     return s.resolvida ? 0x6B4D : 0xDDA0;
@@ -581,7 +767,27 @@ uint16_t corDoTipo(const Sala& s) {
 int px(int8_t x) { return 24 + x * 48; }
 int py(int8_t y) { return 24 + y * 48; }
 
+void desenharFinal() {
+  quadro.fillScreen(TFT_BLACK);
+  quadro.setTextDatum(middle_center);
+  quadro.setFont(&fonts::Font4);
+  quadro.setTextColor(COR_LARANJA);
+  quadro.drawString("SILENCIO.", 120, 90);
+  quadro.setFont(&fonts::Font2);
+  quadro.setTextColor(TFT_LIGHTGREY);
+  quadro.drawString("O Maestro parou de reger.", 120, 130);
+  char t[40];
+  snprintf(t, sizeof(t), "Nivel %d   Corrupcao %d", nivel, corrupcao);
+  quadro.drawString(t, 120, 156);
+  quadro.setTextColor(TFT_WHITE);
+  quadro.drawString("RUIDO - uma MIXTAPE de terror", 120, 220);
+  quadro.setTextColor(0x8410);
+  quadro.drawString("OK: comecar outra vez", 120, 260);
+  quadro.pushSprite(0, 0);
+}
+
 void desenharMapa() {
+  if (fimDeJogo) { desenharFinal(); return; }
   quadro.fillScreen(TFT_BLACK);
   quadro.fillRect(0, 0, 240, 240, COR_FUNDO);
   for (int i = 0; i <= 240; i += 48) {                     // grade discreta
@@ -621,6 +827,12 @@ void desenharMapa() {
       quadro.setTextColor(0x7BEF);
       quadro.drawString("?", cx, cy);
     }
+    if (i == fitaPerdida.sala) {                          // a fita que ficou para trás
+      quadro.fillRect(cx - 9, cy + 5, 18, 10, TFT_BLACK);
+      quadro.drawRect(cx - 9, cy + 5, 18, 10, COR_LARANJA);
+      quadro.drawCircle(cx - 4, cy + 10, 2, TFT_WHITE);
+      quadro.drawCircle(cx + 4, cy + 10, 2, TFT_WHITE);
+    }
     if (i == destinoSel) quadro.drawRoundRect(cx - 17, cy - 17, 34, 34, 5, COR_LARANJA);
     if (i == salaAtual) {                                 // o herói
       quadro.drawRoundRect(cx - 17, cy - 17, 34, 34, 5, TFT_WHITE);
@@ -635,18 +847,26 @@ void desenharMapa() {
   quadro.setFont(&fonts::Font2);
   quadro.setTextColor(COR_LARANJA);
   char linha[40];
-  snprintf(linha, sizeof(linha), "Area 1 - %s", nomeArea);
+  snprintf(linha, sizeof(linha), "Area %d - %s", area, nomeArea);
   quadro.drawString(linha, 8, 246);
   quadro.setFont(&fonts::Font4);
   quadro.setTextColor(TFT_WHITE);
   quadro.drawString(s.nome, 8, 264);
   quadro.setFont(&fonts::Font2);
   quadro.setTextColor(TFT_LIGHTGREY);
-  quadro.drawString(evento, 8, 292);
+  if (menuAberto && menuOpcao < 3) snprintf(linha, sizeof(linha), "%s x%d: %s", NOME_ITEM[menuOpcao], itens[menuOpcao], AJUDA_ITEM[menuOpcao]);
+  else if (menuAberto) {
+    int sobra;
+    nivelDoXp(xpTotal, &sobra);
+    snprintf(linha, sizeof(linha), "Nivel %d (XP %d/%d) At %d Df %d", nivel, sobra, 5 * nivel * nivel, ataque, defesa);
+  }
+  else strlcpy(linha, evento, sizeof(linha));
+  if (menuAberto) quadro.setTextColor(TFT_YELLOW);
+  quadro.drawString(linha, 8, 292);
   quadro.setTextDatum(top_right);
   quadro.setTextColor(0x632C);
   quadro.drawString(mapaDoSd ? "mapa: SD" : "mapa: embutido", 232, 246);
-  if (temChave) { quadro.setTextColor(TFT_YELLOW); quadro.drawString("chave", 232, 292); }
+  if (temChave && !menuAberto) { quadro.setTextColor(TFT_YELLOW); quadro.drawString("chave", 232, 292); }
 
   // linha do PEDAL: mostra na tela se os botões estão chegando
   quadro.setFont(&fonts::Font0);
@@ -685,14 +905,24 @@ void barra(int y, const char* rotulo, int valor, int maximo, uint16_t cor, bool 
 }
 
 void desenharStatus() {
-  barra(4,  "VIDA", vida, vidaMax, 0x2D7A, false);
-  barra(20, "MANA", mana, manaMax, 0x339F, false);
-  barra(36, "CORR", corrupcao, 100, corCorrupcao(), corrupcao >= 67);
+  char linha[28];
+  if (lutando()) {
+    barra(0,  "INIM", luta.vida, luta.vidaMax, TFT_RED, false);
+    barra(16, "VIDA", vida, vidaMax, 0x2E68, false);
+    barra(32, "MANA", mana, manaMax, 0x339F, false);
+    barra(48, "CORR", corrupcao, 100, corCorrupcao(), corrupcao >= 67);
+  } else {
+    int sobra;
+    nivelDoXp(xpTotal, &sobra);
+    barra(0,  "VIDA", vida, vidaMax, 0x2E68, false);
+    barra(16, "MANA", mana, manaMax, 0x339F, false);
+    barra(32, "CORR", corrupcao, 100, corCorrupcao(), corrupcao >= 67);
+    barra(48, "XP",   sobra, 5 * nivel * nivel, COR_LARANJA, false);
+  }
   pequena.setTextDatum(middle_left);
   pequena.setTextColor(COR_LARANJA, TFT_BLACK);
-  char linha[28];
-  snprintf(linha, sizeof(linha), "Sucata %-4d  Corr %3d  ", sucata, corrupcao);
-  pequena.drawString(linha, 2, 62);
+  snprintf(linha, sizeof(linha), "Nv%-2d S$%-4d O%d B%d A%d ", nivel, sucata, itens[0], itens[1], itens[2]);
+  pequena.drawString(linha, 2, 70);
 }
 
 // ----------------------------------------------------------------------------
@@ -743,7 +973,6 @@ void setup() {
   Serial1.setTxBufferSize(8192);          // cabe a música enquanto a tela desenha
   Serial1.begin(UART_BAUD, SERIAL_8N1, UART_RX, UART_TX);
 
-  carregarMapa();
   recomecar();
 
   bool ok = iniciarRadio();
@@ -761,7 +990,8 @@ void reiniciarTelas() {
   pequena.setRotation(3);
   pequena.setBrightness(255);
   pequena.fillScreen(TFT_BLACK);
-  desenharMapa();
+  luta.painelMudou = true;
+  if (!lutando()) desenharMapa();
   desenharStatus();
 }
 
@@ -785,6 +1015,20 @@ void lerBotaoToque() {
 
 // Faz o que o botão manda. Serve para o PEDAL e para o teclado do Monitor Serial.
 void usarBotao(uint8_t botao, uint8_t acao, int8_t giro) {
+  bool ok = botao == B_OK || botao == B_ENC_SW;
+  if (lutando()) { botaoDaLuta(botao, acao, giro); return; }
+  if (fimDeJogo) { if (ok) recomecar(); return; }
+  if (menuAberto) {
+    int mover = botao == B_CIMA ? -1 : botao == B_BAIXO ? 1 : botao == B_ENC_GIRO ? (giro > 0 ? 1 : -1) : 0;
+    if (mover) {
+      menuOpcao = (menuOpcao + 4 + mover) % 4;
+      strlcpy(evento, "OK usa MENU sai", sizeof(evento));
+    }
+    else if (ok && menuOpcao < 3) usarItem(menuOpcao, evento, sizeof(evento));
+    else if (botao == B_MENU || botao == B_VOLTAR || ok) { menuAberto = false; strlcpy(evento, salas[salaAtual].texto, sizeof(evento)); }
+    return;
+  }
+
   uint8_t dirs[4];
   uint8_t n = listarSaidas(dirs);
 
@@ -808,15 +1052,14 @@ void usarBotao(uint8_t botao, uint8_t acao, int8_t giro) {
       if (acao == CLIQUE) tentarAndar();
       break;
     case B_MENU:
-      if (acao == CLIQUE) {
-        corrupcao = min(100, corrupcao + 10);
-        snprintf(evento, sizeof(evento), "Corrupcao %d", corrupcao);
-      }
+      menuAberto = true;
+      menuOpcao = 0;
+      strlcpy(evento, "OK usa MENU sai", sizeof(evento));
       break;
     case B_VOLTAR:
       if (acao == SEGUROU) {
         recomecar();
-        strlcpy(evento, "Mapa reiniciado", sizeof(evento));
+        strlcpy(evento, "Novo jogo", sizeof(evento));
       }
       break;
   }
@@ -837,7 +1080,11 @@ bool lerTeclado() {
     else if (c == 's') usarBotao(B_BAIXO, CLIQUE, 0);
     else if (c == 'e') usarBotao(B_OK, CLIQUE, 0);
     else if (c == 'm') usarBotao(B_MENU, CLIQUE, 0);
-    else if (c == 'r') usarBotao(B_VOLTAR, SEGUROU, 0);
+    else if (c == 'v') usarBotao(B_VOLTAR, CLIQUE, 0);
+    else if (c == 'r') { if (lutando()) sairDaLuta(LUTA_FUGIU); usarBotao(B_VOLTAR, SEGUROU, 0); }
+    else if (c == 'l' && !lutando()) comecarLuta(COMUM_DA_AREA(area, random(0, 3)), area);
+    else if (c == 'c' && !lutando()) comecarLuta(CHEFE_DA_AREA(area), area);
+    else if (c == 'p' && !lutando()) irParaArea(area % QTD_AREAS + 1);
     else {
       usou = false;
       if (c == 'i') mostrarInfo();
@@ -853,6 +1100,7 @@ void loop() {
   bool mudou = false;
 
   cuidarDoSom();
+  cuidarDoCartao();
   lerBotaoToque();
   if (lerTeclado()) {
     mudou = true;
@@ -866,6 +1114,14 @@ void loop() {
 
   Mensagem m;
   while (pegarDaFila(m)) {
+    if (m.tipo == MSG_GOLPE) {
+      static uint32_t ultimoGolpe = 0;
+      if (m.contador == ultimoGolpe) continue;
+      ultimoGolpe = m.contador;
+      botoesRecebidos++;
+      golpeDoPedal((uint32_t)m.umidade, m.temperatura);
+      continue;
+    }
     if (m.tipo != MSG_BOTAO || m.botao > B_ENC_GIRO) continue;
     static uint32_t ultimoContador = 0;
     if (m.contador == ultimoContador) continue;   // repetição do mesmo aperto: já contou
@@ -899,6 +1155,25 @@ void loop() {
     pedalConectado = conectado;
     Serial.println(conectado ? "== Placa E CONECTADA ==" : "== Placa E SEM SINAL ==");
     mudou = true;                           // manda o LCD atual e atualiza a linha do PEDAL na tela
+  }
+
+  if (lutando()) {
+    andarLuta();
+    // o OLED do PEDAL recebe a cena de novo de vez em quando, para o caso de uma mensagem se perder
+    static uint32_t ultimoOled = 0;
+    if (lutando() && agora - ultimoOled >= 250) { ultimoOled = agora; enviarOled(); }
+  }
+  static bool lutavaAntes = false;
+  if (lutando() != lutavaAntes) {                    // a luta começou ou acabou: troca as duas telas
+    lutavaAntes = lutando();
+    pequena.fillScreen(TFT_BLACK);
+    luta.painelMudou = true;
+    mudou = true;
+  }
+  if (lutando()) {
+    desenharLuta();
+    if (luta.statusMudou && !momentoPreciso()) { luta.statusMudou = false; desenharStatus(); }
+    return;
   }
 
   if (mudou) {

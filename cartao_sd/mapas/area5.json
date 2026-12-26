@@ -1,0 +1,166 @@
+{
+  "area": 5,
+  "nome": "Nucleo",
+  "inicio": 0,
+  "salas": [
+    {
+      "id": 0,
+      "x": 4,
+      "y": 4,
+      "tipo": "inicio",
+      "nome": "Tunel de acesso",
+      "texto": "Chao tremendo",
+      "saidas": {
+        "n": 1,
+        "o": 2
+      }
+    },
+    {
+      "id": 1,
+      "x": 4,
+      "y": 3,
+      "tipo": "bau",
+      "nome": "Armario blindado",
+      "texto": "Porta amassada",
+      "saidas": {
+        "n": 4,
+        "s": 0,
+        "o": 3
+      }
+    },
+    {
+      "id": 2,
+      "x": 3,
+      "y": 4,
+      "tipo": "inimigo",
+      "nome": "Sala da mesa",
+      "texto": "Faca afiando",
+      "saidas": {
+        "l": 0
+      },
+      "inimigo": "cabo_serpente"
+    },
+    {
+      "id": 3,
+      "x": 3,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Forno de solda",
+      "texto": "Faca afiando",
+      "saidas": {
+        "n": 11,
+        "l": 1,
+        "o": 5
+      },
+      "inimigo": "guardiao_subwoofer"
+    },
+    {
+      "id": 4,
+      "x": 4,
+      "y": 2,
+      "tipo": "altar",
+      "nome": "Sala isolada",
+      "texto": "Ar respiravel",
+      "saidas": {
+        "s": 1
+      }
+    },
+    {
+      "id": 5,
+      "x": 2,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Ninho de cabos",
+      "texto": "Grave no peito",
+      "saidas": {
+        "n": 7,
+        "s": 6,
+        "l": 3,
+        "o": 8
+      },
+      "inimigo": "mixer_carniceiro"
+    },
+    {
+      "id": 6,
+      "x": 2,
+      "y": 4,
+      "tipo": "chave",
+      "nome": "Posto da guarda",
+      "texto": "Cartao de acesso",
+      "saidas": {
+        "n": 5
+      }
+    },
+    {
+      "id": 7,
+      "x": 2,
+      "y": 2,
+      "tipo": "vazio",
+      "nome": "Sala de fusiveis",
+      "texto": "Luz de brasa",
+      "saidas": {
+        "s": 5
+      }
+    },
+    {
+      "id": 8,
+      "x": 1,
+      "y": 3,
+      "tipo": "porta",
+      "nome": "Comporta final",
+      "texto": "Aco grosso",
+      "saidas": {
+        "n": 9,
+        "s": 10,
+        "l": 5,
+        "o": 12
+      },
+      "tranca": true
+    },
+    {
+      "id": 9,
+      "x": 1,
+      "y": 2,
+      "tipo": "chefe",
+      "nome": "Grande Amplificador",
+      "texto": "ULTIMO COMPASSO",
+      "saidas": {
+        "s": 8
+      }
+    },
+    {
+      "id": 10,
+      "x": 1,
+      "y": 4,
+      "tipo": "bau",
+      "nome": "Caixa de fusiveis",
+      "texto": "Cadeado quente",
+      "saidas": {
+        "n": 8
+      }
+    },
+    {
+      "id": 11,
+      "x": 3,
+      "y": 2,
+      "tipo": "bau",
+      "nome": "Cofre do Maestro",
+      "texto": "Cadeado quente",
+      "saidas": {
+        "s": 3
+      }
+    },
+    {
+      "id": 12,
+      "x": 0,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Camara de eco",
+      "texto": "Cabos vivos",
+      "saidas": {
+        "l": 8
+      },
+      "inimigo": "cabo_serpente"
+    }
+  ]
+}

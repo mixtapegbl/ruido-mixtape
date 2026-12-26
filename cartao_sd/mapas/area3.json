@@ -1,0 +1,166 @@
+{
+  "area": 3,
+  "nome": "Radio Abandonada",
+  "inicio": 0,
+  "salas": [
+    {
+      "id": 0,
+      "x": 2,
+      "y": 4,
+      "tipo": "inicio",
+      "nome": "Porta dos fundos",
+      "texto": "Telefone tocando",
+      "saidas": {
+        "n": 2,
+        "l": 5,
+        "o": 1
+      }
+    },
+    {
+      "id": 1,
+      "x": 1,
+      "y": 4,
+      "tipo": "vazio",
+      "nome": "Camarim",
+      "texto": "Fios no teto",
+      "saidas": {
+        "l": 0,
+        "o": 7
+      }
+    },
+    {
+      "id": 2,
+      "x": 2,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Estudio B",
+      "texto": "Voz sem corpo",
+      "saidas": {
+        "s": 0,
+        "l": 4,
+        "o": 3
+      },
+      "inimigo": "locutor_fantasma"
+    },
+    {
+      "id": 3,
+      "x": 1,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Sala de edicao",
+      "texto": "Ele te escuta",
+      "saidas": {
+        "n": 8,
+        "l": 2
+      },
+      "inimigo": "fita_rebobinada"
+    },
+    {
+      "id": 4,
+      "x": 3,
+      "y": 3,
+      "tipo": "altar",
+      "nome": "Sala a prova de som",
+      "texto": "Silencio total",
+      "saidas": {
+        "l": 6,
+        "o": 2
+      }
+    },
+    {
+      "id": 5,
+      "x": 3,
+      "y": 4,
+      "tipo": "inimigo",
+      "nome": "Estudio A",
+      "texto": "Alguem ao vivo",
+      "saidas": {
+        "o": 0
+      },
+      "inimigo": "ouvinte_sem_rosto"
+    },
+    {
+      "id": 6,
+      "x": 4,
+      "y": 3,
+      "tipo": "altar",
+      "nome": "Cabine muda",
+      "texto": "Silencio total",
+      "saidas": {
+        "o": 4
+      }
+    },
+    {
+      "id": 7,
+      "x": 0,
+      "y": 4,
+      "tipo": "bau",
+      "nome": "Armario de vinis",
+      "texto": "Tranca simples",
+      "saidas": {
+        "n": 11,
+        "l": 1
+      }
+    },
+    {
+      "id": 8,
+      "x": 1,
+      "y": 2,
+      "tipo": "vazio",
+      "nome": "Copa escura",
+      "texto": "Cartaz rasgado",
+      "saidas": {
+        "n": 9,
+        "s": 3,
+        "l": 10
+      }
+    },
+    {
+      "id": 9,
+      "x": 1,
+      "y": 1,
+      "tipo": "porta",
+      "nome": "Porta com lacre",
+      "texto": "Grade fechada",
+      "saidas": {
+        "n": 12,
+        "s": 8
+      },
+      "tranca": true
+    },
+    {
+      "id": 10,
+      "x": 2,
+      "y": 2,
+      "tipo": "chave",
+      "nome": "Painel de chaves",
+      "texto": "Molho no gancho",
+      "saidas": {
+        "o": 8
+      }
+    },
+    {
+      "id": 11,
+      "x": 0,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Cabine de locucao",
+      "texto": "Ele te escuta",
+      "saidas": {
+        "s": 7
+      },
+      "inimigo": "locutor_fantasma"
+    },
+    {
+      "id": 12,
+      "x": 1,
+      "y": 0,
+      "tipo": "chefe",
+      "nome": "No ar",
+      "texto": "SINAL FORTE",
+      "saidas": {
+        "s": 9
+      }
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "area": 4,
+  "nome": "Catedral do Ruido",
+  "inicio": 0,
+  "salas": [
+    {
+      "id": 0,
+      "x": 4,
+      "y": 4,
+      "tipo": "inicio",
+      "nome": "Portao lateral",
+      "texto": "Vitral no chao",
+      "saidas": {
+        "o": 1
+      }
+    },
+    {
+      "id": 1,
+      "x": 3,
+      "y": 4,
+      "tipo": "inimigo",
+      "nome": "Sacristia",
+      "texto": "Alguem reza",
+      "saidas": {
+        "n": 2,
+        "l": 0,
+        "o": 3
+      },
+      "inimigo": "freira_metronomo"
+    },
+    {
+      "id": 2,
+      "x": 3,
+      "y": 3,
+      "tipo": "vazio",
+      "nome": "Claustro",
+      "texto": "Sino distante",
+      "saidas": {
+        "n": 11,
+        "s": 1,
+        "l": 4,
+        "o": 5
+      }
+    },
+    {
+      "id": 3,
+      "x": 2,
+      "y": 4,
+      "tipo": "bau",
+      "nome": "Nicho escondido",
+      "texto": "Algo brilha",
+      "saidas": {
+        "l": 1,
+        "o": 9
+      }
+    },
+    {
+      "id": 4,
+      "x": 4,
+      "y": 3,
+      "tipo": "altar",
+      "nome": "Vela sem fim",
+      "texto": "Luz azulada",
+      "saidas": {
+        "o": 2
+      }
+    },
+    {
+      "id": 5,
+      "x": 2,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Capela lateral",
+      "texto": "Notas erradas",
+      "saidas": {
+        "n": 6,
+        "l": 2
+      },
+      "inimigo": "orgao_ossos"
+    },
+    {
+      "id": 6,
+      "x": 2,
+      "y": 2,
+      "tipo": "inimigo",
+      "nome": "Sala do orgao",
+      "texto": "Notas erradas",
+      "saidas": {
+        "n": 7,
+        "s": 5,
+        "o": 10
+      },
+      "inimigo": "sino_rachado"
+    },
+    {
+      "id": 7,
+      "x": 2,
+      "y": 1,
+      "tipo": "porta",
+      "nome": "Porta de ferro",
+      "texto": "Grade alta",
+      "saidas": {
+        "n": 12,
+        "s": 6,
+        "o": 8
+      },
+      "tranca": true
+    },
+    {
+      "id": 8,
+      "x": 1,
+      "y": 1,
+      "tipo": "chefe",
+      "nome": "Altar-mor",
+      "texto": "ELA TE OUVE",
+      "saidas": {
+        "l": 7
+      }
+    },
+    {
+      "id": 9,
+      "x": 1,
+      "y": 4,
+      "tipo": "bau",
+      "nome": "Caixa de ofertas",
+      "texto": "Tampa pesada",
+      "saidas": {
+        "l": 3
+      }
+    },
+    {
+      "id": 10,
+      "x": 1,
+      "y": 2,
+      "tipo": "chave",
+      "nome": "Gancho do sacristao",
+      "texto": "Chave do sino",
+      "saidas": {
+        "l": 6
+      }
+    },
+    {
+      "id": 11,
+      "x": 3,
+      "y": 2,
+      "tipo": "inimigo",
+      "nome": "Campanario",
+      "texto": "O sino respira",
+      "saidas": {
+        "s": 2
+      },
+      "inimigo": "freira_metronomo"
+    },
+    {
+      "id": 12,
+      "x": 2,
+      "y": 0,
+      "tipo": "vazio",
+      "nome": "Sala dos livros",
+      "texto": "Sombra no vitral",
+      "saidas": {
+        "s": 7
+      }
+    }
+  ]
+}
