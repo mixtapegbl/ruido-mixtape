@@ -19,6 +19,7 @@
 #pragma once
 #include <Preferences.h>
 #include "animacoes.h"
+#include "minha_luz.h"
 
 #define PINO_LDR_QUARTO   7
 #define PINO_LDR_MAO      3
@@ -42,15 +43,10 @@ Ldr ldrMao = { PINO_LDR_MAO, 0, 0, false, 100 };
 bool quartoEscuro = false, maoTampando = false;
 uint32_t tampouEm = 0;
 
-uint16_t lerLdr(uint8_t pino) {
-  uint32_t soma = 0;
-  for (uint8_t i = 0; i < 8; i++) soma += analogRead(pino);
-  return soma / 8;
-}
-
-float porcentagem(const Ldr& l, uint16_t lido) {
-  float p = 100.0f * ((float)lido - l.escuro) / ((float)l.claro - l.escuro);
-  return constrain(p, 0.0f, 100.0f);
+// a média e a conta ficam no minha_luz.h; aqui só não deixa passar valor impossível
+float luzAgora(const Ldr& l) {
+  float v = valorDaLuz(mediaDoLdr(l.pino), l.claro, l.escuro);
+  return isnan(v) ? 100.0f : constrain(v, 0.0f, 100.0f);
 }
 
 void lerLuzGuardada() {
@@ -102,11 +98,11 @@ void ensinarLuz(Lcd& lcd) {
   contagem(lcd, "LUZ NORMAL", "Nao tampe nada", 4);
   for (uint8_t i = 0; i < 2; i++) {
     solto[i] = pinoSolto(todos[i]->pino);
-    todos[i]->claro = lerLdr(todos[i]->pino);
+    todos[i]->claro = mediaDoLdr(todos[i]->pino);
   }
   contagem(lcd, "TAMPE OS DOIS", "e segure", 5);
   for (uint8_t i = 0; i < 2; i++) {
-    todos[i]->escuro = lerLdr(todos[i]->pino);
+    todos[i]->escuro = mediaDoLdr(todos[i]->pino);
     solto[i] = solto[i] && pinoSolto(todos[i]->pino);
     if (solto[i]) todos[i]->escuro = todos[i]->claro;            // nada ligado: não acredita
   }
@@ -151,12 +147,12 @@ bool cuidarDaLuz() {
 
   if (ldrQuarto.ligado) {
     // bem devagar (uns 2 s): a sombra de alguém passando não apaga o quarto
-    ldrQuarto.luz += (porcentagem(ldrQuarto, lerLdr(ldrQuarto.pino)) - ldrQuarto.luz) * 0.02f;
+    ldrQuarto.luz += (luzAgora(ldrQuarto) - ldrQuarto.luz) * 0.02f;
     bool escuro = quartoEscuro ? ldrQuarto.luz < 40 : ldrQuarto.luz < 25;
     if (escuro != quartoEscuro) { quartoEscuro = escuro; mudou = true; }
   }
   if (ldrMao.ligado) {
-    ldrMao.luz += (porcentagem(ldrMao, lerLdr(ldrMao.pino)) - ldrMao.luz) * 0.5f;
+    ldrMao.luz += (luzAgora(ldrMao) - ldrMao.luz) * 0.5f;
     if (ldrMao.luz > 55) podeTampar = true;
     bool tampando = maoTampando ? ldrMao.luz < 55 && agora - tampouEm < MAO_VALE_MS : podeTampar && ldrMao.luz < 35;
     if (tampando != maoTampando) {

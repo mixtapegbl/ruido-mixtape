@@ -15,6 +15,7 @@
 //   lcd.h           o LCD 16x2 como telinha de pontos
 //   animacoes.h     as animações do LCD
 //   luz.h           os dois LDR (ligue segurando MENU para ensinar)
+//   minha_luz.h     a média e o valor dos LDR (feito pelo Gabriel)
 // ============================================================================
 
 #include <WiFi.h>
