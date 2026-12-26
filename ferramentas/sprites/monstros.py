@@ -546,12 +546,20 @@ def locutor_fantasma():
     # cabelo lambido
     k = t.pinta(t.forma([(48, 26), (56, 8), (84, 0), (110, 6), (120, 28), (112, 18), (96, 12), (78, 12), (62, 16)], 2), "tecido", 6, 2, 1.8, molhado=0.8)
     t.pelos(k, 60, "#08060a", 9, 0.2, 0.8)
-    # olhos
-    t.olho(66, 34, 13, "#e0b010", "redonda", "espectro", olha=(0.35, 0.4), fecha=0.02)
-    t.olho(102, 32, 9, palpebra="espectro", cego=True, fecha=0.15)
-    t.olho(88, 16, 4, "#e0b010", "redonda", "espectro", olha=(-0.2, 0.5))
-    t.escorre(66, 50, 16, "#081a24", 4, 0.8)
-    t.escorre(102, 44, 18, "#5c0a10", 3, 0.8)
+    # no lugar dos olhos, o mostrador do rádio cravado no osso
+    t.pinta(t.forma([(48, 22), (84, 17), (120, 22), (120, 46), (84, 50), (48, 46)], 1.6), "gengiva", 4, 1.2, 2, molhado=1)
+    t.pinta(t.forma([(52, 25), (116, 25), (116, 44), (52, 44)], 0.5, lisa=False), "bronze", 5, 0.8, 2, molhado=0.6)
+    v = t.forma([(56, 28), (112, 28), (112, 41), (56, 41)], lisa=False)
+    t.mistura(v, "#e8a030", 1)
+    t.mistura(t.elipse(80, 34, 24, 9) & v, "#fff0b0", 0.75, 3)
+    for i in range(15):
+        t.linha([(59 + i * 3.6, 29), (59 + i * 3.6, 34 if i % 3 else 37)], "#2a0c04", 1.0, forca=0.95, lisa=False)
+    t.linha([(94, 28), (91, 41)], "#d01008", 2.0, forca=1, lisa=False)
+    t.brilho(84, 35, 46, "#ff9a20", 0.34)
+    for x in (47, 121):
+        t.pinta(t.elipse(x, 35, 8, 12, 0, 0.6), "plastico", 5, 0.6, luz=0.06, molhado=0.8)
+        t.pinta(t.elipse(x + (2 if x < 84 else -2), 35, 5, 8), "tecido", 4, 0.8)
+    t.pinta(t.tubo([(46, 26), (52, 4), (84, -4), (116, 4), (122, 26)], 5, 5), "ferro", 2.4, 0.2, molhado=0.9)
     # a boca rasgada em volta do microfone
     t.pinta(t.forma([(50, 52), (66, 56), (84, 54), (102, 56), (118, 50), (114, 68), (102, 82), (84, 88), (66, 82), (54, 68)], 2), "gengiva", 5, 1.2, 2, molhado=1)
     t.pinta(t.forma([(56, 56), (70, 60), (84, 58), (98, 60), (112, 55), (108, 68), (98, 77), (84, 82), (70, 77), (60, 68)], 2), "goela", 9, 0.8, luz=-0.1)
@@ -561,8 +569,15 @@ def locutor_fantasma():
         t.linha([(71, y), (84, y + 2), (97, y)], "#050608", 2.4, forca=0.95)
     t.linha([(84, 53), (84, 91)], "#d2d8d6", 1.6, forca=0.6)
     t.pinta(t.tubo([(84, 92), (82, 112), (96, 130), (90, 150), (70, 160)], 5, 3), "plastico", 2, 0.3, molhado=0.7)
-    t.fileira([(56, 57), (70, 61), (98, 61), (112, 56)], 11, 11, 5, falta=0.12)
-    t.fileira([(60, 70), (70, 78), (98, 78), (108, 70)], 9, 10, 5, para_baixo=False, falta=0.15)
+    # dentadura humana, certinha demais
+    for i in range(12):
+        x = 55 + i * 5.3
+        y = 57 + 4 * np.sin(i / 11 * np.pi)
+        t.pinta(t.forma([(x - 2.4, y - 2), (x + 2.4, y - 2), (x + 2.2, y + 6), (x - 2.2, y + 6)], 0.4), "porcelana", 2.2, 0.3, molhado=0.9, sombra=0.4)
+    for i in range(10):
+        x = 60 + i * 5.3
+        y = 74 + 5 * np.sin(i / 9 * np.pi)
+        t.pinta(t.forma([(x - 2.3, y - 5), (x + 2.3, y - 5), (x + 2.2, y + 2), (x - 2.2, y + 2)], 0.4), "porcelana", 2.2, 0.3, molhado=0.9, sombra=0.4)
     for x, y, h in ((60, 72, 22), (72, 82, 30), (100, 80, 26), (109, 68, 16)):
         t.baba(x, y, h, 2, "#a8d0c8")
     # braços compridos
@@ -573,6 +588,7 @@ def locutor_fantasma():
         for i, (dx, dy) in enumerate(((-14, 14), (-6, 22), (3, 22), (11, 15))):
             t.pinta(t.tubo([(X(60), 135), (X(60 + dx * 0.7), 135 + dy * 0.5), (X(60 + dx), 135 + dy)], 6, 3.6, 0.8), "espectro", 3, 0.8, molhado=0.3)
             t.dente(X(60 + dx), 134 + dy, 9, 3.4, -dx * lado * 1.2, "osso")
+    t.fatiar(112, 13)
     return t.imagem()
 
 
@@ -604,23 +620,38 @@ def fita_rebobinada():
     # janela rasgada: carne por dentro
     g = t.pinta(t.forma([(30, 54), (52, 48), (92, 53), (132, 48), (154, 54), (156, 82), (134, 92), (92, 86), (50, 92), (28, 82)], 3), "gengiva", 8, 1.6, 2.5, molhado=1)
     t.veias(g, 18, "#1c0210", 0.7, 4, 7)
-    # os dois carretéis são olhos
-    for x, r, iris in ((58, 19, "#c21a0c"), (126, 17, "#c21a0c")):
+    # carretéis: um cheio, um quase vazio, e os dentes da engrenagem
+    for x, r in ((58, 21), (126, 15)):
+        t.pinta(t.elipse(x, 70, r, r, 0, 0.4), "couro", 14, 0.2, luz=-0.12, molhado=0.7)
+        for k in np.arange(9, r, 1.7):
+            t.linha([(x + np.cos(a) * k, 70 + np.sin(a) * k) for a in np.linspace(0, 2 * np.pi, 26)], "#070201", 0.7, forca=0.7)
+        t.pinta(t.elipse(x, 70, 9, 9), "porcelana", 4, 0.3, molhado=0.7)
+        t.pinta(t.elipse(x, 70, 6, 6), "goela", 4, 0.3, luz=-0.15, sombra=0)
         for i in range(6):
-            a = i / 6 * 2 * np.pi + (0.3 if x < 92 else 0)
-            t.pinta(t.elipse(x + np.cos(a) * (r + 3), 70 + np.sin(a) * (r + 3), 4, 4), "plastico", 3, 0.3, luz=0.12, molhado=0.7)
-        t.olho(x, 70, r, iris, "redonda", olha=(0.45 if x < 92 else -0.45, 0.25))
-    t.pinta(t.tubo([(76, 62), (92, 58), (110, 62)], 5, 5, 1), "gengiva", 2.5, 0.8, molhado=1)
-    t.pinta(t.tubo([(76, 78), (92, 82), (110, 78)], 5, 5, 1), "gengiva", 2.5, 0.8, molhado=1)
-    t.brilho(58, 72, 26, "#ff3010", 0.14)
-    t.brilho(126, 72, 24, "#ff3010", 0.14)
-    # boca embaixo, onde a fita passa
-    t.pinta(t.forma([(38, 98), (64, 92), (92, 95), (120, 92), (146, 98), (140, 118), (118, 128), (92, 130), (66, 128), (44, 118)], 2), "gengiva", 5, 1.2, 2, molhado=1)
-    t.pinta(t.forma([(45, 101), (66, 97), (92, 99), (118, 97), (139, 101), (133, 115), (114, 122), (92, 124), (70, 122), (51, 115)], 2), "goela", 9, 0.8, luz=-0.12)
-    t.fileira([(46, 101), (68, 98), (92, 100), (116, 98), (138, 101)], 15, 15, 7, falta=0.08)
-    t.fileira([(52, 115), (70, 121), (92, 123), (114, 121), (132, 115)], 12, 13, 6.5, para_baixo=False, falta=0.1)
-    for x, y, h in ((56, 116, 24), (72, 122, 18), (98, 124, 26), (124, 118, 30)):
-        t.baba(x, y, h, 2.2)
+            a = i / 6 * 2 * np.pi + (0.35 if x < 92 else 0.1)
+            t.pinta(t.tubo([(x + np.cos(a) * 7, 70 + np.sin(a) * 7), (x + np.cos(a) * 3, 70 + np.sin(a) * 3)], 2.6, 1.6), "porcelana", 1.4, 0.1, molhado=0.6, sombra=0.3)
+    t.pinta(t.tubo([(78, 62), (92, 56), (112, 60)], 3.4, 3.4, 0.6), "couro", 1.5, 0.2, luz=-0.08, molhado=1)
+    # o lápis de rebobinar, cravado como faca
+    t.mistura(t.elipse(126, 70, 12, 12, torto=2), "#5c0a10", 0.7, 2)
+    t.pinta(t.tubo([(126, 70), (158, 14)], 9, 9, lisa=False), "laranja", 4, 0.3, molhado=0.6, manchas=0.5, cor_mancha="#3a0c08")
+    t.linha([(125, 69), (157, 13)], "#5a2000", 1.4, forca=0.6, lisa=False)
+    t.pinta(t.tubo([(158, 14), (161, 9)], 9.4, 9.4, lisa=False), "ferro", 3, 0.2, molhado=0.9)
+    t.pinta(t.tubo([(161, 9), (164, 4)], 8.6, 8, lisa=False), "gengiva", 4, 0.4)
+    for x, h in ((126, 22), (121, 14)):
+        t.escorre(x, 76, h, "#6b0c10", 4, 0.95)
+    # por baixo ela não tem boca: vomita a própria fita
+    t.pinta(t.forma([(40, 100), (92, 95), (144, 100), (138, 114), (92, 119), (46, 114)], 2), "goela", 7, 1, luz=-0.08, molhado=0.5)
+    for i in range(34):
+        x0 = 44 + t.rng.uniform(0, 96)
+        x3 = 92 + (x0 - 92) * t.rng.uniform(0.7, 1.7) + t.rng.normal(0, 14)
+        y3 = t.rng.uniform(140, 160)
+        q = [(x0, 106), (x0 + t.rng.normal(0, 16), 120), (x3 + t.rng.normal(0, 16), 132), (x3, y3)]
+        t.pinta(t.tubo(q, 4.4, 4.4, 0.4), "couro" if i % 4 else "vinho", 1.9, 0.15, luz=-0.06 + (i % 3) * 0.03, molhado=1.2, sombra=0.5, contraluz=0.8)
+    for x in (52, 134):
+        l = 1 if x > 92 else -1
+        q = [(x, 112), (x + l * 22, 122), (x + l * 34, 142), (x + l * 24, 158)]
+        for d in (-3, 0, 3):
+            t.pinta(t.tubo([(a + d, b + d * 0.5) for a, b in q], 4.4, 3.4, 0.4), "couro", 1.9, 0.15, molhado=1.2, sombra=0.5, contraluz=0.8)
     return t.imagem()
 
 
@@ -634,26 +665,24 @@ def ouvinte_sem_rosto():
     for i in range(5):
         for lado in (-1, 1):
             t.linha([(78 + lado * 2, 92 + i * 8), (78 + lado * 12, 90 + i * 9)], "#0a0a08", 2.4, 1.2, 0.7, 0.5)
-    # cabeça sem rosto
-    t.pinta(t.tubo([(78, 88), (76, 74)], 22, 18, 2), "morta", 8, 1.4, 2.5)
-    f = t.pinta(t.forma([(42, 34), (54, 12), (78, 4), (102, 12), (114, 34), (112, 58), (100, 78), (78, 86), (56, 78), (44, 58)], 2.5), "morta", 28, 0.9, 3.5, luz=0.04, molhado=0.3, manchas=0.7)
-    t.veias(f, 26, "#2a1430", 0.6)
-    # a pele afunda onde deviam estar os olhos
-    for x in (62, 94):
-        t.mistura(t.elipse(x, 40, 11, 9, torto=2), "#0a0608", 0.75, 3.5)
-        t.costura([(x - 9, 42), (x, 38 + (x % 3)), (x + 9, 41)], passo=4)
-    # racha vertical cheia de dentes
-    t.pinta(t.forma([(78, 20), (87, 36), (90, 56), (84, 74), (78, 80), (71, 72), (66, 54), (70, 36)], 2), "gengiva", 5, 1.3, 2, molhado=1)
-    t.pinta(t.forma([(78, 26), (84, 40), (85, 56), (80, 70), (77, 74), (73, 66), (71, 54), (74, 38)], 1.5), "goela", 5, 0.6, luz=-0.15)
-    for i in range(7):
-        y = 31 + i * 6.4
-        l = 5 + 6 * np.sin((i + 0.6) / 7 * np.pi)
-        t.dente(78 - l * 0.95, y, 9, 4.4, -90 + t.rng.normal(0, 10))
-        t.dente(78 + l * 0.95, y + 3, 9, 4.4, 90 + t.rng.normal(0, 10))
-    t.olho(78, 52, 5.5, "#c21a0c", "fenda", olha=(0, 0.1))
-    for x, y, h in ((74, 76, 24), (82, 74, 34)):
-        t.baba(x, y, h, 2)
-
+    # a cabeça inteira é uma orelha gigante
+    t.pinta(t.tubo([(78, 92), (76, 76)], 24, 20, 2), "morta", 8, 1.4, 2.5)
+    c = t.pinta(t.forma([(52, 66), (40, 46), (42, 20), (62, 4), (88, 2), (110, 14), (118, 38), (108, 58), (98, 68), (94, 84), (80, 92), (66, 84)], 2), "pele", 22, 1.0, 3, luz=0.03, molhado=0.35, manchas=0.6)
+    t.veias(c, 22, "#6b1420", 0.55)
+    # as dobras: cada uma é um tubo de carne dentro da outra
+    t.pinta(t.forma([(56, 60), (48, 44), (50, 24), (66, 12), (86, 10), (102, 20), (108, 38), (98, 54), (88, 64), (84, 76), (74, 78), (66, 70)], 1.6), "gengiva", 9, 1.1, 2.5, luz=-0.06, molhado=0.8, sombra=0.6)
+    t.pinta(t.tubo([(54, 40), (60, 22), (78, 15), (96, 24), (100, 40), (88, 54)], 11, 9, 1.2), "pele", 5, 0.9, 2.2, luz=0.04, molhado=0.6, sombra=0.7)
+    t.pinta(t.tubo([(62, 56), (62, 40), (72, 30), (84, 32)], 9, 6, 1.2), "pele", 4, 0.9, 2.2, molhado=0.6, sombra=0.7)
+    t.pinta(t.forma([(60, 58), (68, 52), (72, 62), (66, 70), (59, 66)], 1), "pele", 5, 0.8, 2, luz=0.05, molhado=0.6)
+    # o canal: um poço
+    t.pinta(t.elipse(80, 48, 13, 15, 12, 1.6), "goela", 10, 0.7, luz=-0.12, molhado=0.6, sombra=0.4)
+    t.mistura(t.elipse(81, 49, 8, 10, 12), "#000000", 1, 2)
+    t.pelos(t.elipse(80, 48, 11, 13), 34, "#1a0c08", 7, 0.1, 0.5)
+    for x, h in ((76, 30), (84, 44), (80, 22)):
+        t.pinta(t.tubo([(x, 58), (x + 1, 58 + h * 0.5), (x - 1, 58 + h)], 5.4, 2.4, 0.6), "cera", 2.5, 0.4, luz=0.02, molhado=1.1, sombra=0.5)
+    # brinco enferrujado que rasgou o lóbulo
+    t.mistura(t.elipse(82, 86, 5, 5, torto=1), "#5c0a10", 0.8, 1)
+    t.pinta(t.tubo([(82, 84), (90, 92), (84, 102), (76, 94), (81, 85)], 2.6, 2.6), "ferrugem", 1.4, 0.2, molhado=0.8)
     # orelhas por todo lado
     def orelha(x, y, k, lado, giro=0):
         g = np.radians(giro)
@@ -664,10 +693,8 @@ def ouvinte_sem_rosto():
         t.pinta(t.forma([P(-5, -10), P(2, -14), P(10, -9), P(11, 2), P(6, 11), P(0, 16), P(-5, 9)], 0.8 * k), "pele", 5 * k, 0.9, 2, molhado=0.4, manchas=0.5)
         t.pinta(t.forma([P(-2, -7), P(3, -10), P(7, -5), P(7, 2), P(3, 7), P(-2, 5)], 0.6 * k), "gengiva", 3.5 * k, 0.8, 2, luz=-0.08, molhado=0.8, sombra=0.3)
         t.mistura(t.elipse(*P(1, -1), 2.2 * k, 3.4 * k), "#050002", 0.95, 0.4)
-    for q in ((40, 44, 1.5, -1, 0), (116, 44, 1.5, 1, 0), (46, 18, 1.0, -1, 24), (110, 18, 1.0, 1, -24), (78, 4, 0.8, 1, -80), (52, 72, 0.9, -1, -18), (104, 72, 0.9, 1, 18), (60, 104, 0.8, -1, 10), (98, 110, 0.9, 1, -10), (64, 128, 0.7, 1, 20)):
+    for q in ((58, 112, 0.8, -1, 10), (98, 118, 0.9, 1, -10), (66, 138, 0.7, 1, 20)):
         orelha(*q)
-    t.escorre(37, 50, 22, "#5c0a10", 3, 0.9)
-    t.escorre(119, 50, 26, "#5c0a10", 3, 0.9)
     # braços compridos com as mãos em concha, para ouvir melhor
     for lado in (-1, 1):
         X = lambda v: 78 + lado * v
@@ -766,20 +793,14 @@ def freira_metronomo():
     # véu
     t.pinta(t.forma([(34, 60), (38, 26), (58, 6), (78, 2), (98, 6), (118, 26), (122, 60), (130, 98), (112, 90), (44, 90), (26, 98)], 2.5), "tecido", 14, 1.2, 3.5, luz=0.10, manchas=0.5, cor_mancha="#1c0608")
     t.pinta(t.forma([(46, 44), (54, 20), (78, 12), (102, 20), (110, 44), (108, 72), (98, 90), (78, 96), (58, 90), (48, 72)], 1.5), "osso", 6, 1.1, 2, luz=0.02, manchas=1, cor_mancha="#5c1014")
-    f = t.pinta(t.forma([(54, 42), (60, 26), (78, 20), (96, 26), (102, 42), (100, 64), (92, 80), (78, 86), (64, 80), (56, 64)], 2), "morta", 18, 1.1, 3, luz=0.06, molhado=0.3, manchas=0.7)
-    t.veias(f, 16, "#241430", 0.65)
-    # olhos fundos chorando preto
-    t.olho(67, 44, 8.5, palpebra="morta", cego=True, fecha=0.05)
-    t.olho(91, 45, 7, "#c21a0c", "redonda", "morta", olha=(-0.3, 0.3), fecha=0.1)
-    for x, h in ((63, 34), (69, 26), (89, 30), (94, 22)):
-        t.escorre(x, 51, h, "#060205", 3, 0.95)
-    t.pinta(t.forma([(76, 48), (80, 48), (83, 60), (78, 63), (73, 60)], 0.6), "morta", 4, 0.6, sombra=0.4)
-    # boca costurada que está arrebentando
-    t.pinta(t.forma([(60, 70), (70, 66), (78, 68), (88, 66), (96, 70), (90, 78), (78, 81), (66, 78)], 1.5), "goela", 4, 0.6, luz=-0.1)
-    t.fileira([(63, 70), (78, 69), (93, 70)], 8, 6, 3.6, falta=0.05)
-    t.fileira([(66, 78), (78, 80), (90, 78)], 7, 6, 3.6, para_baixo=False, falta=0.05)
-    for x in (64, 70, 77, 84, 91):
-        t.linha([(x, 64), (x + 1, 72), (x - 1, 82)], "#120406", 1.2, forca=1)
+    # dentro do capuz não tem ninguém: só uma vela acesa
+    d = t.pinta(t.forma([(54, 42), (60, 26), (78, 20), (96, 26), (102, 42), (100, 66), (90, 84), (78, 88), (66, 84), (56, 66)], 1.6), "goela", 12, 0.5, luz=-0.2, contraluz=0)
+    t.mistura(t.elipse(78, 52, 20, 28), "#000000", 0.9, 3)
+    t.pinta(t.forma([(60, 82), (70, 74), (86, 74), (96, 82), (88, 88), (68, 88)], 1.2), "cera", 5, 0.6, molhado=0.9, luz=-0.04)
+    t.vela(78, 80, 20, 9)
+    t.brilho(78, 54, 34, "#ff8a20", 0.40)
+    for x, h in ((62, 30), (94, 24), (70, 18)):
+        t.pinta(t.tubo([(x, 84), (x + 0.6, 84 + h * 0.5), (x, 84 + h)], 4.4, 2.2, 0.5), "cera", 2, 0.3, luz=0.05, molhado=1, sombra=0.5)
     # metrônomo enfiado no peito
     t.mistura(t.elipse(78, 128, 36, 36, torto=3), "#5c0a10", 0.8, 3)
     t.pinta(t.forma([(48, 162), (62, 98), (94, 98), (108, 162)], 1, lisa=False), "gengiva", 6, 1.4, 2, molhado=1)
@@ -787,8 +808,18 @@ def freira_metronomo():
     t.pinta(t.forma([(62, 150), (70, 108), (86, 108), (94, 150)], 0.4, lisa=False), "plastico", 5, 0.4, luz=-0.12)
     for i in range(8):
         t.linha([(75, 112 + i * 5), (81, 112 + i * 5)], "#d9c98a", 1.1, forca=0.8, lisa=False)
-    t.pinta(t.tubo([(78, 150), (64, 104), (58, 84)], 3, 2.4), "ferro", 1.6, 0.1, luz=0.2, molhado=1)
-    t.pinta(t.forma([(60, 108), (72, 104), (74, 116), (64, 120)], 0.4), "bronze", 4, 0.4, molhado=1)
+    # o pêndulo é uma lâmina, com o rastro do balanço
+    for a, f in ((14, 0.10), (2, 0.18), (-10, 0.30), (-22, 0.45)):
+        g = np.radians(a)
+        q = [(78, 152), (78 + np.sin(g) * 96, 152 - np.cos(g) * 96)]
+        t.linha(q, "#d8e4e8", 5, 7, f, 0.8, lisa=False)
+    g = np.radians(-34)
+    P = lambda r, l: (78 + np.sin(g) * r + np.cos(g) * l, 152 - np.cos(g) * r + np.sin(g) * l)
+    t.pinta(t.forma([P(0, -2), P(0, 2), P(92, 3), P(92, -3)], lisa=False), "ferro", 2, 0.1, luz=0.22, molhado=1)
+    t.pinta(t.forma([P(86, -11), P(92, -17), P(112, -4), P(116, 0), P(112, 4), P(92, 17), P(86, 11)], 0.4, lisa=False), "ferro", 5, 0.4, luz=0.12, molhado=1.2)
+    t.linha([P(93, -16), P(115, 0), P(93, 16)], "#ffffff", 1.3, forca=0.8, lisa=False)
+    t.pinta(t.forma([P(46, -8), P(46, 8), P(60, 6), P(60, -6)], 0.4, lisa=False), "bronze", 4, 0.4, molhado=1.1)
+    t.escorre(*P(90, 8), 14, "#6b0c10", 3, 0.9)
     t.pinta(t.elipse(78, 152, 6), "bronze", 4, 0.4, molhado=1)
     t.costura([(46, 120), (50, 138), (47, 156)])
     t.costura([(110, 120), (106, 138), (109, 156)])
@@ -825,10 +856,12 @@ def orgao_ossos():
     t.linha([(88, 43), (94, 54), (86, 62), (92, 70)], "#120804", 2, 0.8, 1)
     for x in (77, 107):
         t.pinta(t.elipse(x, 76, 12, 11, 0, 1.6), "goela", 7, 0.6, luz=-0.15, sombra=0.4)
-    t.olho(77, 76, 8, "#c21a0c", "fenda", olha=(0.3, 0.2))
-    t.olho(107, 76, 5, "#e0b010", "redonda", olha=(-0.3, 0.2))
+    for x in (77, 107):
+        t.mistura(t.elipse(x, 77, 7, 7), "#000000", 1, 2)
     t.pinta(t.forma([(92, 84), (98, 96), (92, 94), (86, 96)], 0.5), "goela", 3, 0.3, luz=-0.15, sombra=0.2)
-    t.escorre(77, 88, 14, "#5c0a10", 4, 0.9)
+    # cera derretida que escorre dos buracos
+    for x, h in ((74, 30), (80, 20), (104, 26), (110, 16)):
+        t.pinta(t.tubo([(x, 82), (x + 0.8, 82 + h * 0.5), (x, 82 + h)], 6, 2.6, 0.7), "cera", 2.8, 0.4, luz=0.03, molhado=1, sombra=0.5)
     # teclado que é dentadura, em duas fileiras
     t.pinta(t.forma([(22, 112), (56, 104), (92, 107), (128, 104), (162, 112), (160, 146), (128, 160), (92, 164), (56, 160), (24, 146)], 2.5), "gengiva", 7, 1.4, 2.5, molhado=1)
     t.pinta(t.forma([(30, 118), (60, 112), (92, 114), (124, 112), (154, 118), (150, 142), (124, 152), (92, 155), (60, 152), (34, 142)], 2), "goela", 12, 0.8, luz=-0.1)
@@ -853,6 +886,13 @@ def orgao_ossos():
             x = 66 - i * 7
             t.pinta(t.tubo([(X(66 - i * 3), 144), (X(x), 137), (X(x - 2), 147)], 5.4, 3.8, 0.7), "pele", 3, 0.8, sombra=0.6)
             t.dente(X(x - 2), 146, 8, 3.4, lado * 6, "osso")
+    # costelas como fole, dos dois lados
+    for lado in (-1, 1):
+        for i in range(5):
+            y = 98 + i * 11
+            t.pinta(t.tubo([(92 + lado * 78, y), (92 + lado * 88, y + 5), (92 + lado * 76, y + 12)], 6, 3.4, 0.7), "osso", 3, 0.8, molhado=0.3, manchas=0.5, cor_mancha="#4a1a10", sombra=0.6)
+    for x, y, a in ((28, 48, 9), (44, 34, 8), (92, 44, 13), (140, 36, 8), (156, 52, 9), (18, 92, 11), (166, 92, 11), (60, 24, 7), (124, 26, 7)):
+        t.vela(x, y, a, 6)
     return t.imagem()
 
 
@@ -863,28 +903,35 @@ def sino_rachado():
         t.pinta(t.tubo(q, 13, 9, 2), "gengiva", 6, 1.2, 2.5, molhado=1)
     t.pinta(t.forma([(66, 20), (84, 12), (102, 20), (100, 34), (68, 34)], 1), "bronze", 7, 0.8, 2, molhado=0.6, manchas=0.6, cor_mancha="#1c2c1c")
     # sino
-    c = t.pinta(t.forma([(62, 32), (84, 26), (106, 32), (120, 58), (128, 92), (146, 122), (140, 132), (84, 138), (28, 132), (22, 122), (40, 92), (48, 58)], 1.4), "bronze", 40, 1.1, 3.5, luz=0.02, molhado=0.55, manchas=1, cor_mancha="#16301f")
+    c = t.pinta(t.forma([(62, 32), (84, 26), (106, 32), (120, 58), (128, 92), (146, 122), (140, 132), (84, 138), (28, 132), (22, 122), (40, 92), (48, 58)], 1.4), "patina", 40, 1.0, 3.5, luz=0.05, molhado=0.55, manchas=1.1, cor_mancha="#6a4a18")
     for y, w in ((46, 30), (104, 50), (112, 54)):
         t.linha([(84 - w, y), (84, y + 5), (84 + w, y)], "#120a02", 2.6, forca=0.85)
         t.linha([(84 - w, y + 2.6), (84, y + 7.6), (84 + w, y + 2.6)], "#eee0a0", 1.0, forca=0.5)
-    # rachadura: por dentro ele é vivo
-    g = t.pinta(t.forma([(90, 34), (100, 46), (94, 56), (112, 66), (116, 84), (104, 98), (110, 118), (98, 132), (88, 116), (74, 100), (58, 88), (58, 70), (72, 58), (80, 48)], 3), "gengiva", 9, 1.6, 2.5, molhado=1)
-    t.veias(g, 14, "#1c0210", 0.7, 4, 6)
-    t.olho(86, 77, 20, "#e0b010", "fenda", "gengiva", olha=(-0.1, 0.15), fecha=0.08)
-    t.brilho(86, 78, 30, "#ffc020", 0.2)
-    t.olho(101, 110, 6, "#c21a0c", "redonda", "gengiva", olha=(-0.4, -0.3))
-    t.olho(88, 46, 4.4, "#c21a0c", "redonda", "gengiva", olha=(-0.2, 0.5))
+    # os rostos de quem ouviu o sino, gritando por dentro do bronze
+    m = np.zeros((t.H, t.W))
+    for x, y, k in ((60, 74, 0.86), (106, 70, 0.92), (46, 108, 0.74), (122, 108, 0.76), (84, 112, 0.66), (84, 48, 0.62)):
+        m = np.maximum(m, t.rosto_gritando(x, y, k))
+    t.relevo(c, m, 1.15)
+    for x, y, h in ((60, 84, 26), (106, 80, 34), (46, 116, 14), (122, 116, 12), (70, 40, 30), (98, 40, 22)):
+        t.escorre(x, y, h, "#5fb49a", 5, 0.45)
+    # a rachadura brilha como metal derretido
+    q = [(92, 28), (86, 42), (96, 54), (82, 68), (90, 84), (76, 98), (86, 112), (74, 134)]
+    t.linha(q, "#1c0602", 9, 13, 0.95, 0.5, lisa=False)
+    t.linha(q, "#d83c08", 5.4, 8, 1, 0.4, lisa=False)
+    t.linha(q, "#ffb040", 2.6, 4.4, 1, 0.3, lisa=False)
+    t.linha(q, "#fff6d0", 1.0, 1.8, 1, 0.1, lisa=False)
+    for x, y in q[1::2]:
+        t.brilho(x, y, 26, "#ff6410", 0.45)
     for q in ([(48, 60), (40, 70), (46, 82), (36, 96)], [(118, 62), (126, 74), (122, 86)], [(58, 88), (44, 100), (48, 116), (38, 128)]):
         t.linha(q, "#050301", 2.4, 0.8, 1)
         t.linha([(a + 1.4, b + 1) for a, b in q], "#eee0a0", 0.8, forca=0.4)
-    # borda com dentes e o badalo que é língua
-    t.pinta(t.forma([(24, 124), (54, 131), (84, 133), (114, 131), (144, 124), (138, 140), (112, 148), (84, 150), (56, 148), (30, 140)], 2), "gengiva", 6, 1.2, 2, molhado=1)
-    t.pinta(t.forma([(34, 133), (84, 139), (134, 133), (126, 142), (84, 146), (42, 142)], 1.5), "goela", 4, 0.5, luz=-0.12, sombra=0.3)
-    l = t.pinta(t.tubo([(84, 138), (88, 150), (80, 158)], 13, 17, 2), "gengiva", 7, 1.4, 2.5, molhado=1.1, luz=0.04)
-    t.pinta(t.elipse(80, 160, 13, 10, 0, 1), "bronze", 9, 0.7, 2, molhado=0.8, manchas=0.6, cor_mancha="#5c0a10")
-    t.fileira([(30, 134), (56, 141), (84, 143), (112, 141), (138, 134)], 17, 16, 7.4, falta=0.08)
-    for x, y, h in ((44, 146, 20), (62, 150, 18), (106, 150, 18), (124, 146, 22)):
-        t.baba(x, y, h, 2.2)
+    # borda gasta e o badalo: um punho fechado, em carne viva
+    t.pinta(t.tubo([(24, 128), (54, 136), (84, 138), (114, 136), (144, 128)], 10, 10, 0.8), "patina", 5, 0.8, 2, luz=0.05, molhado=0.7, manchas=1, cor_mancha="#6a4a18")
+    t.pinta(t.tubo([(84, 134), (86, 148)], 14, 13, 1.6), "gengiva", 6, 1.3, 2.5, molhado=1)
+    t.pinta(t.forma([(66, 150), (74, 143), (96, 142), (106, 150), (106, 163), (96, 171), (76, 171), (66, 163)], 1.4), "pele", 11, 1.2, 2.5, molhado=0.5, manchas=0.9, cor_mancha="#6b1019")
+    for i in range(4):
+        t.pinta(t.tubo([(72 + i * 9, 154), (71 + i * 9.4, 162), (74 + i * 8.6, 168)], 9, 8, 0.8), "pele", 4, 0.9, 2, luz=0.03, molhado=0.5, manchas=0.8, cor_mancha="#6b1019", sombra=0.6)
+        t.mistura(t.elipse(72 + i * 9.2, 153, 3, 2.4, torto=1), "#8a1418", 0.75, 0.8)
     # braços que saem dos lados
     for lado in (-1, 1):
         X = lambda v: 84 + lado * v
@@ -931,15 +978,29 @@ def soprano_cega():
             t.linha([(a - 1.5, 38), (a + 0.5, 47), (a - 0.5, 55)], "#0a0608", 1.5, forca=1)
         for dx, hh in ((-6, 32), (1, 44), (7, 28)):
             t.escorre(x + dx, 52, hh, "#5c0a10", 3.4, 0.9)
-    t.olho(116, 27, 5, palpebra="pele", cego=True, fecha=0.2)
+    # a máscara de porcelana: metade já caiu
+    p = t.pinta(t.forma([(116, 14), (136, 15), (157, 27), (165, 50), (166, 78), (158, 96), (148, 78), (134, 68), (124, 62), (128, 50), (116, 40), (122, 28)], 0.4, lisa=False), "porcelana", 13, 0.4, 4, luz=0.10, molhado=0.9, sombra=0.8)
+    for q in ([(136, 16), (142, 30), (134, 40), (146, 54), (142, 66)], [(146, 54), (158, 58), (165, 66)], [(142, 30), (156, 28)], [(146, 54), (138, 60), (128, 58)]):
+        t.linha(q, "#0a0608", 1.5, 0.7, 1, lisa=False)
+        t.linha([(a + 1, b + 0.8) for a, b in q], "#ffffff", 0.7, forca=0.5, lisa=False)
+    t.pinta(t.forma([(131, 44), (143, 40), (155, 45), (144, 50)], 0.4), "goela", 4, 0.2, luz=-0.2, sombra=0.2)
+    t.costura([(130, 46), (143, 45), (156, 46)], passo=4)
+    t.mistura(t.elipse(156, 66, 8, 6), "#c02838", 0.45, 3)
+    t.linha([(132, 33), (144, 29), (156, 35)], "#2a1014", 2.2, 1, 0.9)
+    for x, y, r in ((82, 74, 4), (74, 66, 3), (78, 84, 3.4)):
+        t.pinta(t.elipse(x, y, r), "porcelana", r, 0.1, molhado=1.2)
     # a boca, que tem outra boca dentro
     b = t.pinta(t.forma([(76, 82), (92, 66), (116, 62), (140, 66), (156, 82), (158, 106), (144, 128), (116, 136), (88, 128), (74, 106)], 2), "gengiva", 8, 1.5, 2.5, molhado=1.1)
     t.veias(b, 14, "#1c0210", 0.7, 4, 6)
     t.pinta(t.forma([(84, 86), (98, 74), (116, 71), (134, 74), (148, 86), (149, 104), (137, 120), (116, 127), (95, 120), (83, 104)], 2), "goela", 14, 1, luz=-0.03, molhado=0.4)
-    t.pinta(t.forma([(98, 94), (106, 86), (116, 84), (126, 86), (134, 94), (134, 106), (126, 114), (116, 117), (106, 114), (98, 106)], 1.5), "gengiva", 5, 1.3, 2, molhado=1.1)
-    t.pinta(t.forma([(103, 96), (110, 90), (116, 89), (122, 90), (129, 96), (128, 105), (122, 110), (116, 112), (110, 110), (104, 105)], 1), "goela", 5, 0.4, luz=-0.15, sombra=0.2)
-    t.olho(116, 100, 7, "#c21a0c", "fenda", olha=(0, 0))
-    for raio, qtd, alto, largo in ((1.0, 24, 15, 7), (0.46, 14, 8, 4)):
+    t.mistura(t.elipse(116, 99, 20, 18), "#000000", 0.9, 5)
+    # cordas vocais esticadas, como as de um instrumento
+    for i in range(9):
+        x = 101 + i * 3.8
+        t.pinta(t.tubo([(x, 76), (116 + (x - 116) * 0.55, 100), (x, 124)], 2.4, 2.4, 0.5), "osso" if i % 2 else "gengiva", 1.2, 0.3, luz=0.06, molhado=1.2, sombra=0.6)
+    for x in (106, 118, 128):
+        t.mistura(t.elipse(x, 100, 3, 3, torto=1), "#8a1418", 0.7, 0.8)
+    for raio, qtd, alto, largo in ((1.0, 26, 11, 6.4),):
         for i in t.rng.permutation(qtd):
             if t.rng.random() < 0.06:
                 continue
@@ -953,8 +1014,7 @@ def soprano_cega():
         X = lambda v: 116 + lado * v
         t.pinta(t.tubo([(X(62), 138), (X(90), 130), (X(94), 98), (X(90), 78)], 19, 12, 2.5), "pele", 8, 1.2, 3, molhado=0.3, manchas=0.6)
         t.pinta(t.elipse(X(90), 70, 11, 12, 0, 1.6), "pele", 7, 1.1, 2.5, molhado=0.3)
-        t.pinta(t.elipse(X(90), 71, 6, 6.6, 0, 1), "gengiva", 4, 1, molhado=1, sombra=0.3)
-        t.olho(X(90), 71, 4.6, "#e0b010", "fenda", olha=(0, 0))
+        t.costura([(X(84), 66), (X(90), 72), (X(96), 76)], passo=4)
         for i, (dx, dy) in enumerate(((16, -12), (9, -27), (-1, -32), (-11, -26), (-17, -10))):
             t.pinta(t.tubo([(X(90 + dx * 0.4), 64), (X(90 + dx * 1.1), 64 + dy * 0.6), (X(90 + dx * 0.95), 64 + dy)], 7, 4.2, 1), "pele", 4, 0.9, sombra=0.5)
             t.dente(X(90 + dx * 0.95), 66 + dy, -11, 4.4, dx * lado * 1.3, "osso")
@@ -1003,14 +1063,28 @@ def cabo_serpente():
     t.fileira([(34, 96), (56, 106), (82, 108), (104, 103)], 11, 13, 6, para_baixo=False, falta=0.1)
     t.pinta(t.tubo([(84, 100), (58, 96), (34, 104), (22, 118), (10, 116)], 6, 2.4, 0.8), "gengiva", 3, 0.6, molhado=1.1)
     t.pinta(t.tubo([(22, 118), (16, 128)], 3, 1.6), "gengiva", 1.6, 0.4, molhado=1.1)
-    # olhos
-    t.olho(66, 42, 14, "#3fd040", "fenda", "gengiva", olha=(-0.35, 0.25), fecha=0.05)
-    t.olho(94, 56, 7, "#3fd040", "fenda", "gengiva", olha=(-0.35, 0.25))
-    t.olho(40, 42, 5, "#3fd040", "fenda", "gengiva", olha=(-0.35, 0.25))
-    t.brilho(66, 44, 26, "#40ff50", 0.14)
-    t.mistura(t.elipse(11, 48, 3, 2, 20) | t.elipse(20, 42, 3, 2, 20), "#050002", 1, 0.3)
-    for x, y, h in ((36, 82, 26), (62, 88, 22), (80, 90, 20), (30, 100, 20)):
-        t.baba(x, y, h, 2.2)
+    # a cara é um conector: o anel de metal e os pinos
+    t.pinta(t.elipse(62, 44, 31, 27, -14, 1), "gengiva", 5, 1.3, 2, molhado=1)
+    t.pinta(t.elipse(62, 44, 28, 24, -14), "ferro", 6, 0.4, 2, luz=0.06, molhado=1)
+    t.pinta(t.elipse(62, 44, 21, 18, -14), "plastico", 6, 0.3, luz=-0.10, molhado=0.5, sombra=0.5)
+    pinos = [(62 + np.cos(a) * 13, 44 + np.sin(a) * 11) for a in np.radians([200, 250, 300, 350, 145])]
+    for x, y in pinos:
+        t.mistura(t.elipse(x, y, 4.4), "#000000", 1, 0.4)
+        t.pinta(t.elipse(x, y, 2.8), "bronze", 2.4, 0.1, luz=0.12, molhado=1.3, sombra=0.2)
+    t.pinta(t.forma([(57, 58), (67, 58), (66, 64), (58, 64)], 0.3), "goela", 2, 0.1, luz=-0.2, sombra=0.2)
+    # capelo de naja: cabo chato aberto em leque
+    for i in range(9):
+        x0, y0 = 96 + i * 2.6, 22 + i * 6.6
+        cx = ("cobre", "vinho", "plastico", "laranja", "ferro")[i % 5]
+        t.pinta(t.tubo([(x0, y0), (x0 + 24 - i * 0.6, y0 - 16 + i * 2.4), (x0 + 30 - i, y0 + 6 + i)], 6, 4, 0.4), cx, 3, 0.2, luz=0.03, molhado=0.9, sombra=0.4)
+        t.pinta(t.tubo([(x0 + 30 - i, y0 + 6 + i), (x0 + 31 - i, y0 + 12 + i)], 2.2, 1.4), "bronze", 1.1, 0.1, luz=0.1, molhado=1.2)
+    # a corrente pula de um pino para o outro
+    t.raio(pinos[0], pinos[2], tremor=2.4)
+    t.raio(pinos[4], pinos[3], tremor=3)
+    t.raio(pinos[1], (24, 78), tremor=5, partes=8)
+    t.raio((50, 78), (30, 104), tremor=4)
+    t.brilho(62, 44, 40, "#4aa0ff", 0.40)
+    t.brilho(34, 88, 26, "#4aa0ff", 0.30)
     return t.imagem()
 
 
@@ -1029,7 +1103,7 @@ def guardiao_subwoofer():
         t.pinta(t.forma([(X(58), 100), (X(90), 100), (X(91), 130), (X(57), 130)], 1, lisa=False), "plastico", 9, 0.8, 2, luz=0.04, molhado=0.6)
         t.pinta(t.elipse(X(74), 115, 12, 12), "ferro", 5, 0.3, molhado=0.7)
         t.pinta(t.elipse(X(74), 115, 9, 9), "goela", 5, 0.4, luz=-0.1, sombra=0.2)
-        t.olho(X(74), 115, 6, "#e0b010", "redonda", olha=(-lado * 0.4, -0.2))
+        t.pinta(t.elipse(X(74), 115, 5, 5), "plastico", 4, 0.2, luz=0.06, molhado=1)
         for i in range(4):
             t.dente(X(62 + i * 8), 130, 15, 7, lado * (i - 1.5) * -5, "ferro")
     # caixa de som rachada
@@ -1040,29 +1114,42 @@ def guardiao_subwoofer():
     for q in ([(38, 10), (56, 10), (54, 24), (38, 26)], [(146, 10), (128, 10), (130, 24), (146, 26)], [(32, 146), (52, 146), (50, 130), (33, 130)], [(152, 146), (132, 146), (134, 130), (151, 130)]):
         t.pinta(t.forma(q, 0.4, lisa=False), "ferro", 5, 0.6, 2, molhado=0.6, manchas=0.5, cor_mancha="#5a2a10")
         t.rebites([tuple(np.mean(q, 0))], 2)
-    # corneta de cima: três olhos
-    t.pinta(t.forma([(62, 18), (122, 18), (128, 46), (56, 46)], 1), "ferro", 6, 0.5, 2, molhado=0.5)
-    t.pinta(t.forma([(66, 21), (118, 21), (123, 43), (61, 43)], 1), "gengiva", 5, 1.2, 2, luz=-0.05, molhado=1)
-    t.olho(92, 32, 10, "#c21a0c", "fenda", "gengiva", olha=(0, 0.2))
-    t.olho(73, 33, 6, "#c21a0c", "redonda", "gengiva", olha=(0.3, 0.2))
-    t.olho(111, 33, 6, palpebra="gengiva", cego=True, fecha=0.1)
-    # o cone é uma boca
+    # no lugar da cabeça, os medidores de volume no vermelho
+    t.pinta(t.forma([(54, 16), (130, 16), (134, 48), (50, 48)], 0.6, lisa=False), "plastico", 6, 0.5, luz=0.03, molhado=0.7)
+    for i in range(12):
+        x = 58 + i * 6.2
+        n = int(3 + 4 * abs(np.sin(i * 0.9 + 0.6)) + (i % 3 == 0))
+        for k in range(7):
+            acesa = k < n
+            co = ("#38d050", "#38d050", "#38d050", "#e0c020", "#ff8a10", "#ff2a10", "#ff2a10")[k] if acesa else "#141014"
+            t.mistura(t.forma([(x - 2.2, 44 - k * 3.8), (x + 2.2, 44 - k * 3.8), (x + 2.2, 41.4 - k * 3.8), (x - 2.2, 41.4 - k * 3.8)], lisa=False), co, 1)
+    t.brilho(92, 26, 44, "#ff3010", 0.26)
+    # o cone de papelão, e alguém preso atrás dele
     t.pinta(t.elipse(92, 97, 46, 43), "ferro", 6, 0.5, 2, molhado=0.7)
     t.rebites([(92 + np.cos(a) * 42.5, 97 + np.sin(a) * 39.5) for a in np.linspace(0, 2 * np.pi, 10, endpoint=False)], 1.8)
-    g = t.pinta(t.elipse(92, 97, 39, 36, 0, 2), "gengiva", 9, 1.5, 2.5, molhado=1)
-    t.veias(g, 16, "#1c0210", 0.7, 4, 6)
-    t.pinta(t.elipse(92, 97, 31, 28, 0, 2), "goela", 18, 1.0, luz=0.0, molhado=0.4)
-    for r in (24, 17):
-        t.linha([(92 + np.cos(a) * r, 97 + np.sin(a) * r * 0.92) for a in np.linspace(0, 2 * np.pi, 18)], "#040001", 1.6, forca=0.7)
-    t.olho(92, 98, 12, "#e0480c", "fenda", olha=(0, 0))
-    t.brilho(92, 98, 34, "#ff5010", 0.22)
-    for i in t.rng.permutation(22):
-        if t.rng.random() < 0.06:
-            continue
-        a = i / 22 * 2 * np.pi
-        t.dente(92 + np.cos(a) * 33, 97 + np.sin(a) * 30, 16 * t.rng.uniform(0.75, 1.2), 7.6, np.degrees(a) + 90 + t.rng.normal(0, 8))
-    for x, y, h in ((72, 118, 32), (86, 124, 40), (102, 124, 28), (114, 116, 34)):
-        t.baba(x, y, h, 2.4)
+    t.pinta(t.elipse(92, 97, 39, 36, 0, 0.5), "plastico", 6, 0.4, luz=-0.04, molhado=0.5)
+    cone = t.pinta(t.elipse(92, 97, 33, 30), "couro", 26, 0.8, 3, luz=0.07, molhado=0.35, manchas=0.6, cor_mancha="#0c0402")
+    h = t.rosto_gritando(92, 95, 1.18)
+    for x, y, g in ((69, 104, -1), (115, 104, 1)):
+        h = np.maximum(h, t.bolha(x, y + 4, 6.4, 6.4, 5.4))
+        for d in range(4):
+            a = np.radians(-90 + (d - 1.5) * 24)
+            for r in (7, 11, 14):
+                h = np.maximum(h, t.bolha(x + np.cos(a) * r, y + 2 + np.sin(a) * r, 2.6, 3, 4.6))
+    t.relevo(cone, h, 1.3)
+    for q in ([(92, 116), (88, 124), (94, 128)], [(66, 90), (62, 84)], [(118, 90), (122, 82)], [(84, 74), (80, 68)]):
+        t.linha(q, "#050102", 2, 0.8, 1)
+    t.mistura(t.elipse(92, 108, 4.4, 6.4), "#050001", 0.85, 1.2)
+    # correntes segurando o peito
+    for q in ([(36, 58), (62, 76), (92, 84), (122, 76), (148, 58)], [(34, 142), (64, 128), (92, 124), (120, 128), (150, 142)]):
+        from pincel import curva
+        for i, (x, y) in enumerate(curva(q, False, 7)):
+            t.pinta(t.elipse(x, y, 4.4 if i % 2 else 2.4, 2.4 if i % 2 else 3.6), "ferrugem", 1.8, 0.2, molhado=0.8, sombra=0.6)
+            if i % 2:
+                t.mistura(t.elipse(x, y, 2.0, 0.9), "#050202", 0.9)
+    # o som levanta pedaços do chão
+    for x, y, r in ((22, 160, 4), (36, 152, 2.6), (150, 154, 3.4), (166, 162, 4.4), (92, 166, 3), (80, 158, 2)):
+        t.pinta(t.elipse(x, y, r, r * 0.8, 20, 1), "ferro", r, 0.6, molhado=0.3)
     return t.imagem()
 
 
@@ -1099,19 +1186,31 @@ def mixer_carniceiro():
     f = t.pinta(t.forma([(56, 26), (64, 8), (86, 2), (108, 8), (116, 26), (114, 46), (104, 60), (86, 64), (68, 60), (58, 46)], 2.5), "couro", 20, 1.8, 3, luz=0.04, molhado=0.2, manchas=0.8, cor_mancha="#1c0604")
     t.costura([(86, 2), (84, 14), (87, 26)], passo=5)
     t.costura([(58, 44), (66, 52), (70, 60)], passo=5)
-    t.pinta(t.elipse(70, 28, 11, 10, 0, 2), "gengiva", 5, 1.1, 2, molhado=1)
-    t.olho(70, 28, 8.6, "#c21a0c", "redonda", olha=(0.3, 0.3))
-    t.pinta(t.elipse(101, 27, 9, 9), "ferro", 6, 0.3, 2, molhado=0.8)
-    for i in range(11):
-        a = np.radians(-220 + i * 26)
-        t.linha([(101 + np.cos(a) * 11, 27 + np.sin(a) * 11), (101 + np.cos(a) * 13.4, 27 + np.sin(a) * 13.4)], "#e8d8b0", 1, forca=0.8, lisa=False)
-    t.linha([(101, 27), (106, 21)], "#ffffff", 1.8, forca=1, lisa=False)
-    t.pinta(t.forma([(66, 43), (78, 40), (94, 41), (106, 43), (102, 55), (88, 60), (72, 56)], 1.5), "gengiva", 4, 1.1, 2, molhado=1)
-    t.pinta(t.forma([(70, 45), (80, 43), (94, 44), (102, 45), (98, 53), (87, 56), (75, 53)], 1), "goela", 5, 0.5, luz=-0.12)
-    t.fileira([(70, 45), (86, 43), (102, 45)], 9, 9, 4.6, falta=0.1)
-    t.fileira([(74, 53), (87, 56), (99, 53)], 7, 8, 4.4, para_baixo=False, falta=0.1)
-    for x, y, h in ((76, 55, 20), (92, 56, 26)):
-        t.baba(x, y, h, 2)
+    # no lugar dos olhos, botões de volume parafusados no couro
+    for x, y, r, g in ((70, 27, 11, -150), (101, 27, 9, -45)):
+        t.mistura(t.elipse(x, y, r * 1.45, r * 1.4, torto=2), "#5c0a10", 0.75, 1.6)
+        for i in range(11):
+            a = np.radians(-220 + i * 26)
+            t.linha([(x + np.cos(a) * r * 1.22, y + np.sin(a) * r * 1.22), (x + np.cos(a) * r * 1.5, y + np.sin(a) * r * 1.5)], "#e8d8b0", 1, forca=0.85, lisa=False)
+        t.pinta(t.elipse(x, y, r), "plastico", 5, 0.2, luz=0.04, molhado=0.8)
+        t.pinta(t.elipse(x, y, r * 0.66), "ferro", 6, 0.2, 2, luz=0.05, molhado=1.1)
+        a = np.radians(g)
+        t.linha([(x, y), (x + np.cos(a) * r * 0.9, y + np.sin(a) * r * 0.9)], "#ff3a18", 2.2, forca=1, lisa=False)
+    # focinho de porco costurado por cima
+    t.pinta(t.forma([(74, 38), (86, 33), (98, 38), (99, 47), (86, 51), (73, 47)], 1), "pele", 8, 0.9, 2, luz=0.02, molhado=0.5, manchas=0.7)
+    for x in (81, 91):
+        t.mistura(t.elipse(x, 43, 2.8, 3.8), "#0a0203", 1, 0.4)
+    t.costura([(72, 38), (86, 31), (100, 38)], passo=4)
+    # boca de zíper
+    t.linha([(66, 55), (76, 58), (87, 59), (98, 58), (107, 54)], "#0a0203", 5, forca=1)
+    for i in range(13):
+        x = 67 + i * 3.3
+        y = 55 + 4 * np.sin(i / 12 * np.pi)
+        t.pinta(t.forma([(x - 1, y - 2.8), (x + 1, y - 2.8), (x + 1, y + 2.8), (x - 1, y + 2.8)], lisa=False), "bronze", 1, 0.1, luz=0.05, molhado=1, sombra=0.3)
+    t.pinta(t.forma([(104, 53), (111, 52), (113, 64), (106, 65)], 0.3, lisa=False), "bronze", 3, 0.3, molhado=1.1)
+    # ganchos de açougue pendurados no avental
+    for x in (58, 114):
+        t.pinta(t.tubo([(x, 130), (x, 142), (x + 5, 148), (x + 9, 142), (x + 8, 138)], 2.8, 1.4), "ferro", 1.4, 0.1, luz=0.08, molhado=1.1)
     # braço do cutelo
     a = t.pinta(t.tubo([(40, 66), (18, 80), (20, 104)], 28, 20, 2.5), "pele", 11, 1.3, 3, molhado=0.3, manchas=0.8)
     t.veias(a, 8)
@@ -1143,8 +1242,6 @@ def maestro():
         if i % 3 == 2:
             t.pinta(t.elipse(x, max(7, y), 6, 6), "bronze", 4, 0.3, molhado=1)
             t.mistura(t.elipse(x, max(7, y), 3.4), "#0a0402", 1, 0.3)
-        elif i % 3 == 0:
-            t.olho(x, max(8, y), 5.4, "#e0b010", "redonda", olha=(-np.cos(a) * 0.5, 0.5))
     # casaca
     t.pinta(t.forma([(66, 92), (92, 78), (140, 78), (166, 92), (178, 130), (196, 176), (36, 176), (54, 130)], 3), "tecido", 26, 1.2, 4, luz=0.10, molhado=0.2, manchas=0.7, cor_mancha="#2c060c")
     # peito aberto: um alto-falante vivo entre as costelas
@@ -1155,8 +1252,9 @@ def maestro():
     t.pinta(t.elipse(116, 126, 21, 21, 0, 1), "goela", 14, 0.9, luz=0.03, molhado=0.5)
     for r in (16, 11):
         t.linha([(116 + np.cos(a) * r, 126 + np.sin(a) * r) for a in np.linspace(0, 2 * np.pi, 16)], "#040001", 1.5, forca=0.7)
-    t.olho(116, 126, 9, "#ff7a10", "fenda", olha=(0, -0.1))
-    t.brilho(116, 126, 42, "#ff6a10", 0.35)
+    t.mistura(t.elipse(116, 126, 9), "#ff7a18", 1, 2)
+    t.mistura(t.elipse(116, 126, 4), "#fff0b0", 1, 1.4)
+    t.brilho(116, 126, 46, "#ff6a10", 0.55)
     for lado in (-1, 1):
         X = lambda v: 116 + lado * v
         for i in range(4):
@@ -1165,34 +1263,50 @@ def maestro():
         t.pinta(t.forma([(X(24), 78), (X(50), 92), (X(56), 130), (X(42), 168), (X(36), 128), (X(36), 100)], 1.6), "tecido", 7, 1.1, 3, luz=0.17, molhado=0.3)
     t.pinta(t.forma([(98, 82), (114, 87), (114, 92), (98, 98)], 0.8), "osso", 5, 0.8, 2, manchas=0.8, cor_mancha="#6b1210")
     t.pinta(t.forma([(134, 82), (118, 87), (118, 92), (134, 98)], 0.8), "osso", 5, 0.8, 2, manchas=0.8, cor_mancha="#6b1210")
-    # cabeça: caveira com pele esticada
-    t.pinta(t.tubo([(116, 88), (116, 74)], 20, 18, 2), "morta", 7, 1.4, 2.5)
-    f = t.pinta(t.forma([(78, 40), (84, 16), (102, 4), (130, 4), (148, 16), (154, 40), (150, 58), (142, 70), (134, 84), (116, 88), (98, 84), (90, 70), (82, 58)], 2), "morta", 24, 1.1, 3, luz=0.06, molhado=0.35, manchas=0.7)
-    t.veias(f, 26, "#241430", 0.65)
-    # cabelo de fio desencapado
-    for i in range(26):
-        a = np.pi * (1.03 + 0.94 * i / 25)
-        x, y = 116 + np.cos(a) * 37, 36 + np.sin(a) * 31
-        l = t.rng.uniform(9, 19)
-        t.pinta(t.tubo([(x, y), (x + np.cos(a) * l * 0.6 + t.rng.normal(0, 2), y + np.sin(a) * l * 0.5), (x + np.cos(a) * l, max(1, y + np.sin(a) * l * 0.7))], 2.4, 1.0), ["cobre", "ferro", "plastico"][i % 3], 1.2, 0.1, luz=0.05, molhado=1, sombra=0.2)
-    # cinco olhos, como uma pauta
-    t.olho(97, 40, 12, "#ff5a10", "fenda", "morta", olha=(0.25, 0.3), fecha=0.02)
-    t.olho(136, 40, 12, "#ff5a10", "fenda", "morta", olha=(-0.25, 0.3), fecha=0.02)
-    t.olho(116, 22, 8, "#ff5a10", "fenda", "morta", olha=(0, 0.3))
-    t.olho(101, 18, 4.4, "#e0b010", "redonda", "morta", olha=(0.2, 0.4))
-    t.olho(131, 18, 4.4, "#e0b010", "redonda", "morta", olha=(-0.2, 0.4))
-    t.brilho(97, 42, 20, "#ff5010", 0.2)
-    t.brilho(136, 42, 20, "#ff5010", 0.2)
-    t.pinta(t.forma([(116, 46), (121, 56), (116, 54), (111, 56)], 0.4), "goela", 3, 0.2, luz=-0.15, sombra=0.2)
-    for x, h in ((92, 26), (99, 32), (134, 30), (141, 24)):
-        t.escorre(x, 51, h, "#0a0406", 3, 0.9)
-    # sorriso de orelha a orelha
-    t.pinta(t.forma([(84, 54), (100, 64), (116, 66), (132, 64), (148, 54), (144, 70), (132, 81), (116, 85), (100, 81), (88, 70)], 1.4), "gengiva", 4, 1.1, 2, molhado=1)
-    t.pinta(t.forma([(89, 60), (102, 68), (116, 70), (130, 68), (143, 60), (138, 70), (128, 77), (116, 80), (104, 77), (94, 70)], 1), "goela", 5, 0.5, luz=-0.12)
-    t.fileira([(88, 59), (102, 67), (116, 69), (130, 67), (144, 59)], 17, 10, 5, falta=0.04)
-    t.fileira([(95, 71), (105, 78), (116, 80), (127, 78), (137, 71)], 12, 9, 4.8, para_baixo=False, falta=0.05)
-    for x, y, h in ((104, 80, 20), (124, 80, 16)):
-        t.baba(x, y, h, 2)
+    # cordas esticadas do queixo até a barriga, por cima do peito aberto
+    for i in range(4):
+        t.pinta(t.tubo([(110 + i * 4, 84), (106 + i * 6.6, 126), (109 + i * 4.6, 168)], 1.7, 1.7), "ferro", 0.9, 0, luz=0.22, molhado=1.3, sombra=0.5)
+    t.pinta(t.forma([(100, 150), (116, 146), (132, 150), (128, 156), (116, 153), (104, 156)], 0.4), "madeira", 3, 0.3, luz=0.05, molhado=0.8)
+    # pescoço: o braço do violino, com as cravelhas
+    t.pinta(t.tubo([(116, 92), (116, 74)], 15, 13), "madeira", 6, 0.4, molhado=0.8)
+    # cabelo: crina de arco, branca e comprida
+    for i in range(46):
+        lado = -1 if i % 2 else 1
+        x = 116 + lado * t.rng.uniform(8, 32)
+        q = [(x, 14 + abs(x - 116) * 0.35), (116 + lado * t.rng.uniform(36, 46), 40), (116 + lado * t.rng.uniform(34, 56), 72), (116 + lado * t.rng.uniform(30, 64), t.rng.uniform(86, 116))]
+        t.pinta(t.tubo(q, 2.2, 1.0), "porcelana", 1, 0.1, luz=-0.12 + t.rng.uniform(0, 0.16), molhado=0.6, sombra=0.25)
+    # a cabeça é um violino vivo: não tem rosto
+    c = t.pinta(t.forma([(98, 6), (116, 2), (134, 6), (146, 20), (144, 34), (136, 42), (144, 54), (142, 70), (130, 84), (116, 88), (102, 84), (90, 70), (88, 54), (96, 42), (88, 34), (86, 20)], 0.6), "madeira", 19, 0.8, 3, luz=0.05, molhado=1.0, sombra=0.9)
+    for i in range(12):
+        x = 92 + i * 4.4
+        t.mistura(t.tubo([(x, 4), (x + 1.6 * np.sin(i), 40), (x + 2 * np.cos(i), 86)], 1.1, 1.1) & c, "#2a0c04", 0.4, 0.3)
+    t.linha([(102, 9), (92, 20), (93, 33), (101, 42), (94, 54), (96, 68), (106, 79), (116, 82), (126, 79), (136, 68), (138, 54), (131, 42), (139, 33), (140, 20), (130, 9), (116, 6), (102, 9)], "#160602", 1.3, forca=0.85)
+    # os furos em f, no lugar dos olhos, chorando verniz
+    for lado in (-1, 1):
+        X = lambda v: 116 + lado * v
+        f = [(X(10), 28), (X(15), 26), (X(17), 32), (X(14.5), 42), (X(16.5), 53), (X(20), 57), (X(24), 54)]
+        t.linha([(a + 0.8, b + 1.2) for a, b in f], "#f0b060", 5.4, 5.4, 0.35)
+        t.linha(f, "#030000", 4.4, 4.4, 1)
+        t.mistura(t.elipse(X(10.5), 29, 3.3) | t.elipse(X(23.5), 53.5, 3.3), "#030000", 1)
+        t.linha([(X(11.4), 42), (X(18), 41)], "#030000", 1.8, forca=1, lisa=False)
+        t.mistura(t.elipse(X(14.6), 42, 1.5, 8), "#ff6a18", 0.75, 1.0)
+        for dx, y, h in ((11, 32, 30), (17, 56, 24), (23, 57, 18)):
+            t.escorre(X(dx), y, h, "#120201", 3, 0.95)
+    # rachadura de cima a baixo no lugar da boca
+    q = [(116, 48), (113, 56), (119, 63), (112, 71), (118, 79), (115, 88)]
+    t.linha(q, "#050000", 3.4, 6.4, 1, lisa=False)
+    t.linha(q, "#ff7a20", 1.2, 2.8, 0.95, 0.3, lisa=False)
+    t.brilho(116, 68, 22, "#ff6a18", 0.35)
+    # coroa de diapasões
+    for i, a in enumerate(np.radians([-152, -128, -106, -90, -74, -52, -28])):
+        x, y = 116 + np.cos(a) * 28, 22 + np.sin(a) * 18
+        l = 14 + 5 * (i % 2)
+        ux, uy = np.cos(a), np.sin(a)
+        b = (x + ux * 6, y + uy * 6)
+        t.pinta(t.tubo([(x, y), b], 2.8, 2.8), "ferro", 1.4, 0, luz=0.12, molhado=1.3)
+        for d in (-3, 3):
+            p0 = (b[0] - uy * d, b[1] + ux * d)
+            t.pinta(t.tubo([b, p0, (p0[0] + ux * l, max(1.5, p0[1] + uy * l))], 2.6, 2.4), "ferro", 1.3, 0, luz=0.12, molhado=1.3, sombra=0.4)
     # seis braços regendo
     maos = []
     for lado in (-1, 1):

@@ -28,12 +28,16 @@ RAMPAS = {
     "espectro": ["#03080a", "#0c1f24", "#1f424a", "#437880", "#7fb5b4", "#d8f4e8"],
     "bronze": ["#070402", "#231708", "#4c3714", "#7d6126", "#b39a4c", "#eee0a0"],
     "plastico": ["#040405", "#121216", "#26262c", "#42424a", "#6e6e76", "#b8b8bc"],
+    "porcelana": ["#141218", "#3c3a44", "#77757c", "#b0aca8", "#dcd6cc", "#fffdf4"],
+    "cera": ["#1a1006", "#4a3414", "#8a6a34", "#c4a462", "#e8d29a", "#fff6d8"],
+    "madeira": ["#090301", "#2a0f05", "#5a230c", "#8f4316", "#c0702c", "#f2b869"],
+    "patina": ["#030a08", "#0c2620", "#1d4c40", "#3b7a66", "#74ab8e", "#cfe4c0"],
     "laranja": ["#140500", "#4a1a00", "#934000", "#d97200", "#ff9c14", "#ffdc8c"],
 }
 
 # quanto cada material aceita de "caroço": pano e metal são mais lisos que pele doente
 RUGOSO = {"pano": 0.34, "couro": 0.42, "ferro": 0.34, "ferrugem": 0.5, "laranja": 0.5, "pele": 0.62, "morta": 0.7, "osso": 0.7,
-          "lodo": 0.72, "podre": 0.7, "cobre": 0.65, "rato": 0.75, "gengiva": 0.8, "tecido": 0.34, "vinho": 0.34, "espectro": 0.6, "bronze": 0.4, "plastico": 0.22}
+          "lodo": 0.72, "podre": 0.7, "cobre": 0.65, "rato": 0.75, "gengiva": 0.8, "tecido": 0.34, "vinho": 0.34, "espectro": 0.6, "bronze": 0.4, "plastico": 0.22, "porcelana": 0.10, "cera": 0.35, "madeira": 0.22, "patina": 0.5}
 
 
 def cor(h):
@@ -299,6 +303,66 @@ class Tela:
             fio = self.tubo([(x, y), (x + dx * a * 0.5 + self.rng.normal(0, 0.8), y + dy * a * 0.5), (x + dx * a + self.rng.normal(0, 1.8), y + dy * a)], 0.9, 0.35)
             self.alfa |= fio
             self.cor[fio] = cor(c)
+
+    # ---------------------------------------------------------- truques especiais
+    def relevo(self, area, altura, forca=1.0):
+        # faz algo parecer empurrado por baixo da superfície que já está pintada
+        gy, gx = np.gradient(ndimage.gaussian_filter(altura, 0.7 * S) * S)
+        nz = 1 / np.sqrt(gx ** 2 + gy ** 2 + 1)
+        luz = (-gx * -0.50 - gy * -0.66) * nz
+        k = np.clip(1 + luz * 1.25 * forca, 0.10, 2.3)
+        brilho = np.clip(luz - 0.42, 0, 1) * 0.55 * forca
+        for i in range(3):
+            self.cor[..., i] = np.where(area, np.clip(self.cor[..., i] * k + brilho, 0, 1), self.cor[..., i])
+
+    def bolha(self, x, y, rx, ry, alto):
+        yy, xx = np.mgrid[0:self.H, 0:self.W]
+        d = ((xx / S - x) / rx) ** 2 + ((yy / S - y) / ry) ** 2
+        return np.sqrt(np.clip(1 - d, 0, 1)) * alto
+
+    def rosto_gritando(self, x, y, k):
+        # mapa de altura de um rosto: serve para o relevo
+        a = self.bolha(x, y, 13 * k, 18 * k, 8 * k)
+        a += self.bolha(x, y - 7 * k, 11 * k, 4 * k, 2.4 * k) + self.bolha(x, y + 1 * k, 2.6 * k, 6 * k, 3.4 * k)
+        for lado in (-1, 1):
+            a -= self.bolha(x + lado * 5.4 * k, y - 3 * k, 4 * k, 3.4 * k, 6 * k)
+            a += self.bolha(x + lado * 8 * k, y + 3 * k, 3.6 * k, 3 * k, 1.6 * k)
+        a -= self.bolha(x, y + 10 * k, 5 * k, 6.4 * k, 8 * k)
+        return np.clip(a, -2 * k, None)
+
+    def fatiar(self, y0, forca, some=0.5):
+        # a imagem falha em linhas, como sinal de TV ruim, cada vez mais para baixo
+        for y in range(y0 * S, self.H, 3 * S):
+            f = (y - y0 * S) / (self.H - y0 * S)
+            d = int(self.rng.normal(0, 1) * forca * f * S)
+            corte = slice(y, y + 3 * S)
+            self.cor[corte] = np.roll(self.cor[corte], d, 1)
+            self.alfa[corte] = np.roll(self.alfa[corte], d, 1)
+            if self.rng.random() < f * some:
+                self.alfa[slice(y, y + int(1.5 * S))] = False
+
+    def vela(self, x, y, alto=12, largo=6):
+        self.pinta(self.tubo([(x, y - alto), (x + 0.4, y)], largo, largo * 1.25, 0.8), "cera", largo * 0.5, 0.8, 1.6, luz=0.10, molhado=0.7)
+        for dx in (-0.35, 0.3):
+            h = self.rng.uniform(0.5, 1.1) * alto
+            self.pinta(self.tubo([(x + dx * largo, y - alto + 1), (x + dx * largo * 1.3, y - alto + h)], 2.4, 1.6), "cera", 1.2, 0.2, luz=0.16, molhado=0.9, sombra=0.2)
+        c = self.elipse(x, y - alto - 5, 2.3, 5.4)
+        self.alfa |= c
+        self.cor[c] = cor("#ff9c20")
+        self.mistura(self.elipse(x, y - alto - 3.6, 1.3, 3.2), "#fff4b8", 1, 0.3)
+        self.brilho(x, y - alto - 4, 26, "#ff9428", 0.55)
+
+    def raio(self, a, b, c="#9fd8ff", tremor=5, partes=6):
+        p = [np.array(a, float)]
+        for i in range(1, partes):
+            t = i / partes
+            p.append(np.array(a) * (1 - t) + np.array(b) * t + self.rng.normal(0, tremor, 2))
+        p.append(np.array(b, float))
+        for grosso, co, f in ((4.0, "#2050c0", 0.45), (2.0, c, 0.9), (0.9, "#ffffff", 1.0)):
+            m = self.tubo([tuple(q) for q in p], grosso, grosso * 0.6, lisa=False)
+            if grosso < 3:
+                self.alfa |= m
+            self.mistura(m, co, f, 0.2)
 
     # ---------------------------------------------------------- saída
     def imagem(self, contorno=1.0):
