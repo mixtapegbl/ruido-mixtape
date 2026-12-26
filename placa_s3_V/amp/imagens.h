@@ -150,3 +150,83 @@ void ruidoDoFio(uint16_t* tela, uint8_t forca, uint32_t padrao, int altura = CEN
     if (((s >> 5) & 255) > forca) linha += (s >> 21) % 50;   // um pedaço escapa inteiro
   }
 }
+
+// ------------------------------------------------------------------ O TEMPO DO SEU QUARTO NA CENA
+// chuva no molhado, geada nas bordas no frio, brasa subindo no calor, poeira no seco
+static inline void pontoNaCena(uint16_t* tela, int x, int y, uint16_t cor) {
+  if (x >= 0 && x < CENA_L && y >= 0 && y < CENA_A) tela[y * CENA_L + x] = __builtin_bswap16(cor);
+}
+static inline uint32_t misturar(uint32_t k) {
+  k = (k + 1) * 2654435761UL;
+  return k ^ (k >> 15);
+}
+
+void tempoNaCena(uint16_t* tela, uint32_t ms, bool molhado, bool frio, bool calor, bool seco) {
+  if (molhado) {
+    for (int k = 0; k < 42; k++) {
+      uint32_t s = misturar(k);
+      int y = ((s >> 8) % CENA_A + ms * (30 + s % 20) / 100) % (CENA_A + 12) - 6;
+      int x = (s >> 17) % CENA_L - y / 7;
+      for (int c = 0; c < 6; c++) pontoNaCena(tela, x - c / 3, y + c, c < 2 ? 0x3A2B : 0x7D9C);
+    }
+  }
+  if (frio) {
+    for (int x = 0; x < CENA_L; x++) {                        // cristais nas bordas de cima e de baixo
+      int h = 3 + misturar(x / 3) % 9;
+      for (int y = 0; y < h; y++) {
+        if (misturar(x * 7 + y) % 3 == 0) continue;
+        pontoNaCena(tela, x, y, y < h / 2 ? 0xCF3F : 0x7DBC);
+        pontoNaCena(tela, CENA_L - 1 - x, CENA_A - 1 - y, y < h / 2 ? 0xCF3F : 0x7DBC);
+      }
+    }
+  }
+  if (calor) {
+    for (int k = 0; k < 22; k++) {
+      uint32_t s = misturar(k + 90);
+      int y = CENA_A - (int)(((s >> 6) % CENA_A + ms * (12 + s % 12) / 200) % CENA_A);
+      int x = (s >> 16) % CENA_L + (int)(4 * sinf(ms * 0.002f + k));
+      uint16_t cor = y > 90 ? 0xFD60 : y > 40 ? 0xDA00 : 0x7900;
+      pontoNaCena(tela, x, y, cor);
+      pontoNaCena(tela, x + 1, y, cor);
+      pontoNaCena(tela, x, y + 1, 0x7900);
+    }
+  }
+  if (seco) {
+    for (int k = 0; k < 40; k++) {
+      uint32_t s = misturar(k + 300);
+      int x = ((s >> 5) % CENA_L + ms * (8 + s % 14) / 150) % CENA_L;
+      pontoNaCena(tela, x, (s >> 14) % CENA_A + (int)(3 * sinf(ms * 0.0013f + k)), k % 3 ? 0x6A86 : 0xA48E);
+    }
+  }
+}
+
+// ------------------------------------------------------------------ O QUARTO ESCURO NA CENA
+// Só o meio fica iluminado, como uma lanterna fraca, e a fita ondula. O pedaço que
+// escorrega muda menos de 3 vezes por segundo, por causa de quem tem epilepsia.
+void escuroNaCena(uint16_t* tela, uint32_t ms) {
+  static uint8_t* lanterna = nullptr;
+  if (!lanterna) {
+    lanterna = (uint8_t*)ps_malloc(CENA_L * CENA_A);
+    if (!lanterna) return;
+    for (int y = 0; y < CENA_A; y++)
+      for (int x = 0; x < CENA_L; x++) {
+        float d = hypotf((x - 120) / 1.2f, y - 92);
+        lanterna[y * CENA_L + x] = d < 46 ? 30 : d > 118 ? 5 : 30 - (int)((d - 46) * 25 / 72);
+      }
+  }
+  uint32_t s = misturar(ms / 380);
+  int rasgo = (s >> 6) % CENA_A, alto = 5 + (s >> 14) % 16, empurra = 4 + (s >> 20) % 7;
+  int chama = (int)lroundf(1.6f * sinf(ms * 0.0027f) + sinf(ms * 0.0061f));
+  uint16_t linha[CENA_L];
+  for (int y = 0; y < CENA_A; y++) {
+    uint16_t* l = tela + y * CENA_L;
+    int des = (int)lroundf(1.9f * sinf(y * 0.052f + ms * 0.0017f));
+    if (y >= rasgo && y < rasgo + alto) des += empurra;
+    memcpy(linha, l, sizeof(linha));
+    const uint8_t* luz = lanterna + y * CENA_L;
+    for (int x = 0; x < CENA_L; x++) {
+      int o = constrain(x + des, 0, CENA_L - 1);
+      l[x] = __builtin_bswap16(escurecer(__builtin_bswap16(linha[o]), constrain(luz[x] + chama, 3, 32)));
+    }
+  }
+}

@@ -3,9 +3,9 @@
 // PEDAL · Placa E (controle) — botões, encoder, LCD, OLED, DHT11, LDR e buzzer
 // Grave o AMP na Placa V.
 //
-// Na luta o OLED mostra o que o inimigo vai fazer, a barra do ataque e a hora da
-// defesa. O tempo do OK é medido aqui, no instante do aperto: o atraso do rádio
-// não estraga a mira.
+// Na luta o OLED mostra o que o inimigo vai fazer e as provas (comum/provas.h):
+// girar, seguir o ritmo, repetir botões... A nota sai daqui, medida no instante do aperto:
+// o atraso do rádio não estraga a mira.
 //
 // Arduino IDE: ESP32S3 Dev Module · Flash 16MB · PSRAM OPI
 // Bibliotecas: "DHT sensor library" e "Adafruit SSD1306" (as duas da Adafruit; a segunda traz a "Adafruit GFX")
@@ -48,6 +48,7 @@
 #define LED_PLACA  48
 
 #include "../../comum/mensagem.h"   // Mensagem, MACs e canal do rádio
+#include "../../comum/provas.h"     // as provas da luta: iguais nas duas placas
 #include "animacoes.h"
 #include "luz.h"
 
@@ -80,21 +81,20 @@ uint32_t contadorEnvio = 0;
 struct CenaDaLuta {
   uint8_t tela = OLED_NORMAL;            // CenaOled
   uint8_t intencao = 0;
-  uint8_t zona = 14;                     // metade da zona de crítico, em %
-  float tempo = 1000;                    // barra: ms por passada · defesa: ms até o golpe
   uint32_t numero = 0;
   uint32_t inicio = 0;                   // quando ela começou, no relógio desta placa
-  char titulo[17] = "", texto[17] = "";
+  char titulo[17] = "", texto[17] = "";  // na prova, "texto" guarda os números da Prova
 };
 CenaDaLuta cenaChegando, cena;           // a primeira o rádio escreve; a segunda o loop usa
 volatile bool chegouCena = false;
 volatile uint32_t ultimaCena = 0;        // millis da última mensagem de luta
 portMUX_TYPE travaCena = portMUX_INITIALIZER_UNLOCKED;
 
-// o aperto do OK na barra e na defesa é pego por interrupção
+// o OK da prova é pego por interrupção: vale o instante exato do aperto
 volatile bool golpeArmado = false, golpeChegou = false;
 volatile uint32_t golpeEm = 0;
-bool jaGolpeou = false;                  // um golpe por cena
+Jogo jogo;                               // a prova que está rolando
+uint8_t notaMandada = 0;                 // quantas vezes a nota já foi mandada
 
 // --- BOTÕES: debounce + segurar 2 s ----------------------------------------
 struct EstadoBotao {
@@ -170,8 +170,6 @@ void aoReceber(const esp_now_recv_info_t* info, const uint8_t* dados, int tam) {
     if (c.numero != m->contador || c.tela != m->botao) {
       c.tela = m->botao;
       c.intencao = m->acao;
-      c.zona = m->giro;
-      c.tempo = m->temperatura;
       c.numero = m->contador;
       c.inicio = inicio;
       memcpy(c.titulo, m->linha1, sizeof(c.titulo));
@@ -212,14 +210,25 @@ void enviarBotao(uint8_t botao, uint8_t acao, int8_t giro = 0) {
   Serial.printf("-> %s %s\n", NOMES[botao], botao == B_ENC_GIRO ? (giro > 0 ? "+1" : "-1") : (acao == SEGUROU ? "(segurou)" : ""));
 }
 
-void enviarGolpe(float ms) {
+void enviarNota() {
   Mensagem m = {};
   m.tipo = MSG_GOLPE;
-  m.botao = cena.tela;
-  m.temperatura = ms;
+  m.temperatura = jogo.nota;
   m.umidade = cena.numero;
   enviar(m, 5);
-  Serial.printf("-> GOLPE aos %.0f ms\n", ms);
+}
+
+// como você está indo: o AMP só usa para desenhar, então pode se perder
+void enviarEspelho() {
+  Mensagem m = {};
+  m.tipo = MSG_PROVA;
+  m.umidade = cena.numero;
+  m.temperatura = jogo.pos;
+  m.giro = (int8_t)constrain(jogo.medidor, 0.0f, 100.0f);
+  memcpy(m.linha1, &jogo.acertos, 2);
+  memcpy(m.linha1 + 2, &jogo.erros, 2);
+  m.linha1[4] = jogo.passo;
+  esp_now_send(macPlacaV, (uint8_t*)&m, sizeof(Mensagem));
 }
 
 bool iniciarRadio() {
@@ -273,8 +282,30 @@ void iconeIntencao(int x, int y) {
   }
 }
 
+// pinta a prova no OLED: 128 x 48 pontos, embaixo da linha do título
+struct TelaOled {
+  void caixa(int x, int y, int w, int h, uint8_t cor) {
+    if (w <= 0 || h <= 0) return;
+    if (cor == CP_FRACA && w > 2 && h > 2) {                 // cinza de mentira: ponto sim, ponto não
+      for (int b = y; b < y + h; b++) for (int a = x + (b & 1); a < x + w; a += 2) oled.drawPixel(a, b + 16, SSD1306_WHITE);
+      return;
+    }
+    oled.fillRect(x, y + 16, w, h, cor == CP_VOCE ? SSD1306_INVERSE : cor == CP_FUNDO ? SSD1306_BLACK : SSD1306_WHITE);
+  }
+  void borda(int x, int y, int w, int h, uint8_t) { oled.drawRect(x, y + 16, w, h, SSD1306_WHITE); }
+  void bola(int x, int y, int raio, uint8_t cor) { oled.fillCircle(x, y + 16, raio, cor == CP_FUNDO ? SSD1306_BLACK : SSD1306_WHITE); }
+  void tri(int a, int b, int c, int d, int e, int f, uint8_t cor) {
+    if (cor == CP_FRACA) oled.drawTriangle(a, b + 16, c, d + 16, e, f + 16, SSD1306_WHITE);
+    else oled.fillTriangle(a, b + 16, c, d + 16, e, f + 16, SSD1306_WHITE);
+  }
+  void texto(int x, int y, const char* t, uint8_t tamanho, uint8_t) {
+    oled.setTextSize(tamanho);
+    oled.setCursor(max(0, x - (int)strlen(t) * 3 * tamanho), y + 16);
+    oled.print(t);
+  }
+};
+
 void desenharOledDaLuta() {
-  uint32_t ms = (golpeChegou || jaGolpeou) ? golpeEm - cena.inicio : millis() - cena.inicio;
   oled.clearDisplay();
   oled.setTextColor(SSD1306_WHITE);
 
@@ -290,27 +321,14 @@ void desenharOledDaLuta() {
     oled.setCursor(42, 34);
     oled.print(CURTO[cena.intencao & 3]);
 
-  } else if (cena.tela == OLED_BARRA) {
-    textoNoMeio("OK NO CENTRO", 2, 1);
-    oled.drawRect(0, 20, 128, 30, SSD1306_WHITE);
-    int zona = 62 * cena.zona / 100;
-    oled.fillRect(64 - zona, 20, zona * 2, 30, SSD1306_WHITE);
-    float p = ms > cena.tempo * BARRA_PASSADAS ? 1 : posicaoBarra(ms, cena.tempo);
-    int x = 64 + (int)(p * 60);
-    oled.fillRect(x - 2, 14, 5, 42, SSD1306_INVERSE);
-
-  } else if (cena.tela == OLED_DEFESA) {
-    bool agora = fabsf((float)ms - cena.tempo) <= 90;
-    float falta = 1.0f - ms / cena.tempo;
-    if (falta < -0.12f) falta = -0.12f;
-    int d = 10 + (int)(falta * 50);
-    if (agora) oled.fillRect(0, 14, 128, 50, SSD1306_WHITE);
-    uint16_t cor = agora ? SSD1306_BLACK : SSD1306_WHITE;
-    bool podeEsconder = ldrMao.ligado && cena.intencao == VAI_FORTE;
-    textoNoMeio(podeEsconder ? (maoTampando ? "ESCONDIDO..." : "TAMPE O SENSOR!") : agora ? "AGORA!" : "OK QUANDO FECHAR", 2, 1);
-    oled.fillCircle(64, 39, 6, cor);
-    oled.fillRect(64 - d - 4, 18, 4, 42, cor);
-    oled.fillRect(64 + d, 18, 4, 42, cor);
+  } else if (cena.tela == OLED_PROVA) {
+    uint32_t ms = millis() - cena.inicio;
+    // no golpe forte dá para se esconder: o título fica revezando
+    bool podeEsconder = ldrMao.ligado && cena.intencao == VAI_FORTE && jogo.p.tipo < PRIMEIRA_DE_ATAQUE;
+    const char* titulo = maoTampando && podeEsconder ? "ESCONDIDO..." : podeEsconder && ms / 700 % 2 ? "OU TAMPE O LDR" : textoDaProva(jogo.p).curto;
+    textoNoMeio(titulo, 3, 1);
+    TelaOled tela;
+    desenharProva(tela, jogo, ms);
 
   } else {
     textoNoMeio(cena.titulo, 4, 1);
@@ -407,7 +425,7 @@ void cuidarDoLcd() {
   lcd.cuidar();
   if (!lcdOk || !lcd.livre() || millis() - ultimoQuadro < 55) return;
 
-  bool mira = cena.tela == OLED_BARRA || cena.tela == OLED_DEFESA;
+  bool mira = cena.tela == OLED_PROVA;
   if (mira) lcdE.anim = LCD_NADA;                    // na mira o LCD fica quieto
   uint32_t parado = millis() - ultimoToque;
   q.limpa();
@@ -479,8 +497,15 @@ void setup() {
   else mostrarTexto("O radio falhou", "Aperte o RST");
 }
 
-// na barra e na defesa o OK vale pelo instante do aperto
-bool cenaDeMira() { return cena.tela == OLED_BARRA || cena.tela == OLED_DEFESA; }
+bool emProva() { return cena.tela == OLED_PROVA; }
+
+int pegarPassos() {
+  noInterrupts();
+  int passos = encPassos;
+  encPassos = 0;
+  interrupts();
+  return passos;
+}
 
 void cuidarDaLuta() {
   if (chegouCena) {
@@ -488,12 +513,19 @@ void cuidarDaLuta() {
     CenaDaLuta nova = cenaChegando;
     chegouCena = false;
     portEXIT_CRITICAL(&travaCena);
-    if (nova.numero != cena.numero || nova.tela != cena.tela) {
+    bool outra = nova.numero != cena.numero || nova.tela != cena.tela;
+    cena = nova;
+    if (outra) {
       golpeArmado = false;
       golpeChegou = false;
-      jaGolpeou = false;
+      notaMandada = 0;
+      if (emProva()) {
+        Prova p;
+        memcpy(&p, cena.texto, sizeof(p));
+        jogo.comecar(p);
+        pegarPassos();                   // o giro do menu não vale aqui
+      }
     }
-    cena = nova;
     oledMudou = true;
   }
   // o AMP repete a cena 4 vezes por segundo: se parou, a luta acabou ou o rádio caiu
@@ -505,20 +537,41 @@ void cuidarDaLuta() {
     portEXIT_CRITICAL(&travaCena);
     oledMudou = true;
   }
-  if (!cenaDeMira()) return;
+  if (!emProva()) return;
 
-  // só arma com o OK solto: quem entrou na cena segurando precisa soltar antes
-  if (!golpeArmado && !golpeChegou && !jaGolpeou && millis() - cena.inicio >= 100) {
+  // só arma com o OK solto: quem entrou na prova segurando precisa soltar antes
+  if (!golpeArmado && !golpeChegou && millis() - cena.inicio >= 100) {
     const EstadoBotao& ok = botoes[B_OK];
     const EstadoBotao& giro = botoes[B_ENC_SW];
     bool soltos = digitalRead(BTN_OK) == HIGH && digitalRead(ENC_SW) == HIGH && !ok.apertado && !giro.apertado;
     if (soltos && millis() - ok.ultimaMudanca > 30 && millis() - giro.ultimaMudanca > 30) golpeArmado = true;
   }
   if (golpeChegou) {
-    jaGolpeou = true;
     golpeChegou = false;
-    enviarGolpe(golpeEm - cena.inicio);
-    bip(2200, 25);
+    jogo.apertar(B_OK, golpeEm - cena.inicio);
+  }
+  int passos = pegarPassos();
+  if (passos) {
+    ultimoToque = millis();
+    jogo.girar(passos, millis() - cena.inicio);
+  }
+  jogo.andar(millis() - cena.inicio);
+  if (jogo.somMs) {
+    bip(jogo.somHz, jogo.somMs);
+    jogo.somMs = 0;
+  }
+
+  static uint32_t ultimoEspelho = 0;
+  if (!jogo.acabou && millis() - ultimoEspelho >= 60) {
+    ultimoEspelho = millis();
+    enviarEspelho();
+  }
+  // a nota vai até o AMP trocar de cena: se o rádio falhar, tenta de novo
+  static uint32_t ultimaNota = 0;
+  if (jogo.acabou && notaMandada < 12 && (notaMandada == 0 || millis() - ultimaNota >= 120)) {
+    ultimaNota = millis();
+    if (notaMandada++ == 0) Serial.printf("-> PROVA %d: nota %d\n", jogo.p.tipo, jogo.nota);
+    enviarNota();
   }
 }
 
@@ -537,9 +590,14 @@ void loop() {
         b.desde = agora;
         ultimoToque = agora;
         b.segurouEnviado = false;
-        if (i == B_OK || i == B_ENC_SW) {        // o OK responde ao apertar, sem esperar soltar
+        bool ok = i == B_OK || i == B_ENC_SW;
+        if (emProva()) {                         // na prova o botão joga aqui mesmo (o OK vem pela interrupção)
           b.segurouEnviado = true;
-          if (!cenaDeMira()) { enviarBotao(i, CLIQUE); bip(1800, 30); }
+          if (!ok) jogo.apertar(i, agora - cena.inicio);
+        } else if (ok) {                         // o OK responde ao apertar, sem esperar soltar
+          b.segurouEnviado = true;
+          enviarBotao(i, CLIQUE);
+          bip(1800, 30);
         }
       }
       else if (!b.segurouEnviado) { enviarBotao(i, CLIQUE); bip(1800, 30); }
@@ -552,7 +610,7 @@ void loop() {
   }
 
   // --- encoder ---
-  noInterrupts(); int passos = encPassos; encPassos = 0; interrupts();
+  int passos = emProva() ? 0 : pegarPassos();
   if (passos) ultimoToque = agora;
   while (passos > 0) { enviarBotao(B_ENC_GIRO, CLIQUE, +1); bip(2400, 8); passos--; }
   while (passos < 0) { enviarBotao(B_ENC_GIRO, CLIQUE, -1); bip(2000, 8); passos++; }
@@ -563,7 +621,7 @@ void loop() {
     ultimoPing = agora;
     Mensagem m = {}; m.tipo = MSG_PING; enviar(m);
   }
-  if (agora - ultimoClima >= 5000 && !cenaDeMira()) {   // ler o DHT trava a placa por uns ms
+  if (agora - ultimoClima >= 5000 && !emProva()) {   // ler o DHT trava a placa por uns ms
     ultimoClima = agora;
     Mensagem m = {}; m.tipo = MSG_CLIMA;
     m.temperatura = dht.readTemperature();
@@ -619,9 +677,9 @@ void loop() {
     }
   }
 
-  // --- OLED: na mira ele se mexe sempre; fora dela, só quando algo muda ---
+  // --- OLED: na prova ele se mexe sempre; fora dela, só quando algo muda ---
   static uint32_t ultimoOled = 0;
-  if (cenaDeMira() ? agora - ultimoOled >= 30 : oledMudou && agora - ultimoOled >= 50) {
+  if (emProva() ? agora - ultimoOled >= 30 : oledMudou && agora - ultimoOled >= 50) {
     ultimoOled = agora;
     oledMudou = false;
     if (cena.tela == OLED_NORMAL) desenharOled();

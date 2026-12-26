@@ -4,10 +4,11 @@
 // Como uma rodada funciona:
 //   1. Aparece o que o inimigo VAI fazer.
 //   2. Você escolhe: Atacar, Habilidade, Item ou Fugir.
-//   3. No ataque, a barra corre: OK no laranja = crítico.
-//   4. Na vez dele, as barras fecham: OK na hora certa = quase não dói.
+//   3. Cada monstro tem a SUA prova de ataque e a SUA prova de defesa (comum/provas.h).
+//   4. A nota da prova, de 0 a 100, decide o dano.
 //
-// Todo golpe acerta. Errar a defesa dói inteiro e sobe a Corrupção.
+// Raiva: apanhar enche. Com raiva você bate mais forte, mas a sua prova acelera.
+// Clima: umidade, calor e frio do seu quarto mudam a luta (clima.h).
 // Os números do jogo ficam nas tabelas do começo deste arquivo.
 // ============================================================================
 #pragma once
@@ -38,10 +39,10 @@ enum Truque : uint8_t {
 
 struct BaseDaArea { float vida, ataque, defesa; int sucata, xp; };
 const BaseDaArea BASES[] = {
-  { 22,  6,  3,   5,  10 },     // 1 Fábrica
-  { 48, 11,  6,  15,  30 },     // 2 Esgoto
-  { 85, 18, 10,  35,  70 },     // 3 Rádio Abandonada
-  { 135, 26, 15, 65, 130 },     // 4 Catedral do Ruído
+  { 32,  7,  3,   5,  10 },     // 1 Fábrica
+  { 68, 13,  6,  15,  30 },     // 2 Esgoto
+  { 104, 20, 10, 35,  70 },     // 3 Rádio Abandonada
+  { 145, 27, 15, 65, 130 },     // 4 Catedral do Ruído
   { 200, 35, 21, 110, 220 }     // 5 Núcleo
 };
 #define QTD_AREAS 5
@@ -83,6 +84,49 @@ const Inimigo INIMIGOS[] = {
   { "mixer_carniceiro",   "MIXER CARNICEIRO", CARNE,    QUEIMA,   1.10f, 1.10f, 1.0f, 11, "desce o cutelo",     "mistura fogo e dor" },
   { "maestro",            "O MAESTRO",        ESPECTRO, REGE,     2.50f, 1.10f, 1.0f, 14, "rege o Ruido",       "muda a partitura" }
 };
+
+// ------------------------------------------------------------------ O JEITO DE CADA UM
+// tipo da prova, jeito, vezes, zona (tamanho do acerto) e ritmo em ms.
+// Menos ritmo = mais rápido. Menos zona = mais difícil. Mais vezes = mais longo.
+struct Modo { uint8_t tipo, jeito, vezes, zona; uint16_t ritmo; };
+struct JeitoDeLutar { Modo ataque, defesa; };
+const JeitoDeLutar LUTAS[] = {
+  { { P_BARRA, 1, 1, 16, 950 },     { P_LADO, 0, 3, 0, 880 } },          // Rato-Fio: foge da barra e vem de um lado
+  { { P_FORCA, 0, 1, 9, 1000 },     { P_FECHA, 2, 1, 0, 900 } },         // Operário Oco: finge o golpe
+  { { P_MIRA, 0, 1, 9, 5200 },      { P_DESVIO, 0, 4, 15, 1050 } },      // Drone de Solda: chuva de faísca
+  { { P_BARRA, 0, 2, 16, 900 },     { P_DESVIO, 1, 5, 16, 1050 } },      // Esteira-Mãe: puxa você
+
+  { { P_MIRA, 0, 1, 9, 3900 },      { P_MANIVELA, 1, 8, 0, 3200 } },     // Sanguessuga: sacuda
+  { { P_FORCA, 0, 1, 8, 1000 },     { P_MANIVELA, 0, 18, 0, 3200 } },    // Crocodilo: segure a boca aberta
+  { { P_CEGO, 0, 1, 7, 1000 },      { P_SEQUENCIA, 0, 4, 0, 560 } },     // Fungo-Eco: repita
+  { { P_BARRA, 1, 2, 15, 850 },     { P_DESVIO, 2, 5, 14, 1000 } },      // Boca do Bueiro: suga para o meio
+
+  { { P_BARRA, 2, 1, 16, 900 },     { P_LADO, 1, 4, 0, 950 } },          // Locutor: faça o contrário
+  { { P_BARRA, 0, 2, 13, 780 },     { P_SEQUENCIA, 1, 4, 0, 560 } },     // Fita Rebobinada: de trás para a frente
+  { { P_CEGO, 0, 1, 6, 1000 },      { P_SILENCIO, 0, 3, 14, 1000 } },    // Ouvinte: não faça barulho
+  { { P_SINTONIA, 0, 4, 13, 4300 }, { P_SINTONIA, 0, 5, 14, 4300 } },    // Última Transmissão: muda de canal
+
+  { { P_RITMO, 0, 3, 0, 500 },      { P_RITMO, 1, 5, 0, 640 } },         // Freira Metrônomo: siga o tempo
+  { { P_FORCA, 0, 1, 7, 1000 },     { P_RITMO, 2, 6, 0, 600 } },         // Órgão de Ossos: música quebrada
+  { { P_BARRA, 1, 2, 14, 780 },     { P_DESVIO, 3, 5, 24, 950 } },       // Sino Rachado: o badalo
+  { { P_SINTONIA, 0, 4, 11, 3800 }, { P_SILENCIO, 0, 4, 16, 850 } },     // Soprano Cega: ela só escuta
+
+  { { P_MIRA, 0, 1, 8, 3100 },      { P_MANIVELA, 2, 18, 0, 3200 } },    // Cabo-Serpente: desenrole
+  { { P_FORCA, 0, 1, 6, 1000 },     { P_FECHA, 1, 3, 0, 720 } },         // Subwoofer: três pancadas
+  { { P_BARRA, 1, 2, 13, 720 },     { P_DESVIO, 0, 6, 13, 850 } },       // Mixer: mistura dois golpes
+  { { P_RITMO, 2, 4, 0, 520 },      { P_RITMO, 1, 6, 0, 560 } }          // O Maestro: rege o jeito de todos
+};
+// quem tem mais de um jeito de atacar
+const Modo CANAIS[] = { { P_SINTONIA, 0, 5, 14, 4300 }, { P_LADO, 1, 5, 0, 880 }, { P_DESVIO, 0, 6, 14, 900 }, { P_SEQUENCIA, 0, 5, 0, 480 } };
+const Modo MISTURA = { P_LADO, 1, 5, 0, 800 };
+#define DA_TRANSMISSAO 11
+#define DO_SUBWOOFER   17
+#define DO_MIXER       18
+#define DO_MAESTRO     19
+
+// botão geral da dificuldade: multiplica o ataque de todos os inimigos
+#define PESO_DO_INIMIGO 1.7f
+
 #define CHEFE_DA_AREA(a) (((a) - 1) * 4 + 3)
 #define COMUM_DA_AREA(a, n) (((a) - 1) * 4 + (n) % 3)
 
@@ -92,16 +136,17 @@ struct Habilidade {
   float poder;
   const char* ajuda;
 };
-enum : uint8_t { MARTELADA, MURALHA, FORNALHA, FURIA, TERREMOTO, GRITO };
+enum : uint8_t { MARTELADA, RAIO, MURALHA, FORNALHA, FURIA, TERREMOTO, GRITO };
 const Habilidade HABILIDADES[] = {
   { "Martelada", 4,  1.4f, "fogo: otimo em carne, ruim em metal" },
+  { "Raio",      4,  1.3f, "choque: otimo em metal e no molhado" },
   { "Muralha",   6,  0,    "a proxima defesa sai perfeita" },
   { "Fornalha",  8,  1.2f, "fogo que queima por 2 turnos" },
-  { "Furia",     5,  0,    "+40% de ataque por 2 golpes" },
-  { "Terremoto", 14, 2.2f, "fogo forte, mas a barra voa" },
+  { "Furia",     5,  0,    "+50 de raiva na hora" },
+  { "Terremoto", 14, 2.2f, "fogo forte, mas a prova voa" },
   { "Grito",     8,  1.8f, "ruido: atordoa, +5 de Corrupcao" }
 };
-#define QTD_HABILIDADES 6
+#define QTD_HABILIDADES 7
 
 const char* NOME_ITEM[] = { "Oleo", "Bateria", "Antiestatica" };
 const char* AJUDA_ITEM[] = { "cura 30% da vida", "recupera 30% da mana", "tira queima e prisao" };
@@ -140,7 +185,7 @@ enum Fase : uint8_t {
   FASE_NENHUMA, FASE_ENTRADA, FASE_MENU, FASE_HABILIDADE, FASE_ITEM, FASE_BARRA, FASE_GOLPE,
   FASE_TEXTO, FASE_DEFESA, FASE_APANHA, FASE_VITORIA, FASE_DERROTA
 };
-enum Depois : uint8_t { D_MENU, D_INIMIGO, D_DEFESA, D_RODADA, D_FUGIR, D_DERROTA };
+enum Depois : uint8_t { D_MENU, D_INIMIGO, D_ATAQUE, D_DEFESA, D_RODADA, D_FUGIR, D_DERROTA, D_FASE2 };
 
 struct Luta {
   Fase fase = FASE_NENHUMA;
@@ -153,10 +198,12 @@ struct Luta {
   Intencao intencao = VAI_ATACAR;
   uint8_t opcao = 0;
   int8_t habilidade = -1;         // -1 = ataque comum
-  bool respondeu = false;         // já apertou OK nesta barra ou defesa
-  float cursor = 0;               // onde a barra parou
-  uint16_t ida = 900;             // ms para a barra atravessar uma vez
-  uint16_t alvo = 1200;           // ms até o golpe dele chegar
+  bool respondeu = false;         // a prova desta cena já tem nota
+  Prova prova;                    // a próxima prova, ou a que está rolando
+  bool local = false;             // sem PEDAL: a prova é jogada aqui, pelo teclado do Monitor Serial
+  bool aula = false;              // primeira vez nesta prova: o painel explica
+  uint8_t nota = 0;
+  bool fase2 = false;             // chefe abaixo da metade da vida
   uint8_t acertoDefesa = 0;       // 0 errou, 1 boa, 2 perfeita
   bool escondeu = false;          // tampou o LDR da mão no golpe forte
   bool noEscuro = false;          // a luta começou com o quarto escuro
@@ -164,8 +211,9 @@ struct Luta {
   bool critico = false;
   int ultimoDano = 0;             // o Fungo-Eco repete
   uint8_t queima = 0, engolidos = 0, aceleracao = 0;
-  bool preso = false, tonto = false, muralha = false;
-  uint8_t furia = 0, queimaDele = 0, danoDaQueima = 0;
+  bool preso = false, muralha = false, molhado = false;
+  uint8_t tonto = 0;              // turnos que ele fica atordoado
+  uint8_t queimaDele = 0, danoDaQueima = 0, blindado = 0;
   Depois depois = D_MENU;
   uint16_t duracao = 0;
   char texto[40] = "", lcd[17] = "";
@@ -176,14 +224,17 @@ struct Luta {
   bool semImagem = false;
 };
 Luta luta;
+Jogo jogo;                        // a prova na tela 2.0": a mesma que roda no PEDAL
+uint64_t jaEnsinou = 0;           // um bit por tipo e jeito de prova
 uint32_t numeroDaCena = 0;        // sobe a cada fase e nunca volta: o PEDAL usa para não confundir
 
 bool lutando() { return luta.fase != FASE_NENHUMA; }
 
-// na barra e na defesa cada milissegundo conta: nada de tarefa demorada aqui
+// na prova cada milissegundo conta: nada de tarefa demorada aqui
 bool momentoPreciso() { return luta.fase == FASE_BARRA || luta.fase == FASE_DEFESA; }
 
 int areaDaLuta = 1;
+bool treino = false;              // luta chamada pelo teclado: não gasta vida nem dá XP
 
 // ------------------------------------------------------------------ A LUZ DO QUARTO (LDR do PEDAL)
 // Sem os LDR ensinados tudo aqui fica desligado e o jogo é o mesmo.
@@ -192,7 +243,8 @@ uint32_t luzQuando = 0;
 bool temLuz(uint8_t marca) { return luzQuando && millis() - luzQuando < 5000 && (marcasLuz & marca); }
 
 #define XP_NO_ESCURO 1.25f             // jogar no escuro: +25% de XP...
-#define CORRUPCAO_SALA_ESCURA 2        // ...e o Ruído entra mais fácil
+#define MEDO_POR_SALA 1                // ...e cada sala que você anda sobe o Ruído, de medo
+#define CALMA_POR_SALA 1               // com a luz acesa, cada sala nova desce
 #define CORTE_ESCONDIDO 0.35f          // tampou o sensor no golpe forte: leva só 35%
 #define CORRUPCAO_ESCONDIDO 2          // mas no escuro alguém te achou
 
@@ -216,13 +268,9 @@ void enviarOled() {
     case FASE_HABILIDADE:
     case FASE_ITEM: m.botao = OLED_INTENCAO; break;
     case FASE_BARRA:
-      m.botao = OLED_BARRA;
-      m.temperatura = luta.ida;
-      m.giro = 14;
-      break;
     case FASE_DEFESA:
-      m.botao = OLED_DEFESA;
-      m.temperatura = luta.alvo;
+      m.botao = OLED_PROVA;
+      memcpy(m.linha2, &jogo.p, sizeof(Prova));
       break;
     default: m.botao = OLED_TEXTO; break;
   }
@@ -258,13 +306,27 @@ void mudarCorrupcao(int quanto) {
   corrupcao = constrain(corrupcao + quanto, 0, 100);
 }
 
+// ------------------------------------------------------------------ RAIVA
+// Enche quando você apanha. Cada ponto dá +0,4% de dano, mas acelera a sua prova.
+// Cheia, o ATACAR vira ESMAGAR: gire o mais rápido que der.
+int raiva = 0;
+#define RAIVA_NO_ATAQUE 0.004f
+#define RAIVA_NO_RITMO  0.0035f
+
+void mudarRaiva(float quanto) {
+  if (quanto > 0 && clima.calor()) quanto *= 1.5f;           // no calor a raiva sobe mais rápido
+  raiva = constrain(raiva + (int)lroundf(quanto), 0, 100);
+  luta.statusMudou = true;
+}
+
 int calcularDano(float atk, float poder, float def, float elemento, float precisao) {
   float variacao = 0.9f + random(0, 201) / 1000.0f;
   int d = lroundf(atk * poder * (20.0f / (20.0f + def)) * elemento * precisao * variacao);
   return d < 1 ? 1 : d;
 }
 
-float contraFogo(Corpo c) { return c == CARNE ? 1.5f : c == MAQUINA ? 0.5f : 1.0f; }
+float contraFogo(Corpo c) { return (c == CARNE ? 1.5f : c == MAQUINA ? 0.5f : 1.0f) * clima.fogo(); }
+float contraRaio(Corpo c) { return (c == MAQUINA ? 1.5f : c == ESPECTRO ? 0.6f : 1.0f) * clima.raio(); }
 
 void sortearIntencao() {
   int s = random(0, 100);
@@ -285,13 +347,85 @@ const char* textoIntencao() {
   }
 }
 
-// cada chefe vencido ensina uma; a Corrupção ensina o Grito
+// Martelada e Raio são suas desde o começo; cada chefe ensina uma; a Corrupção ensina o Grito
 uint8_t listarHabilidades(uint8_t* lista) {
   uint8_t n = 0;
   lista[n++] = MARTELADA;
-  for (uint8_t a = 1; a <= 4; a++) if (chefeVencido[a]) lista[n++] = a;
+  lista[n++] = RAIO;
+  for (uint8_t a = 1; a <= 4; a++) if (chefeVencido[a]) lista[n++] = a + 1;
   if (corrupcao >= 34) lista[n++] = GRITO;
   return n;
+}
+
+// ------------------------------------------------------------------ PROVAS
+int numeroDoInimigo() { return luta.i - INIMIGOS; }
+
+// quanto a prova aperta: luta longa, golpe forte e chefe ferido deixam tudo mais difícil
+int apertoDaLuta(bool defesa) {
+  int a = min(3, luta.turno / 3) + (luta.fase2 ? 2 : 0);
+  if (defesa && luta.intencao == VAI_FORTE) a += 2;
+  if (luta.chefe) a -= desgaste / 2;
+  return constrain(a, 0, 7);
+}
+
+Prova montarProva(const Modo& m, int aperto) {
+  Prova p;
+  p.tipo = m.tipo;
+  p.jeito = m.jeito;
+  p.vezes = m.vezes;
+  p.zona = m.zona;
+  p.semente = random(1, 65000);
+  bool giro = m.tipo == P_MANIVELA;
+  float ritmo = m.ritmo * (100 - (giro ? 3 : 4) * aperto) / 100.0f;
+  if (clima.calor()) ritmo *= 0.93f;                          // calor: tudo corre
+  if (clima.frio()) {                                         // frio: mais devagar, mas escorrega
+    if (!giro) ritmo *= 1.07f;
+    p.efeito |= EF_GELO;
+  }
+  if (temLuz(LUZ_ESCURO)) p.efeito |= EF_ESCURO;
+  p.ritmo = ritmo;
+  if (m.tipo == P_LADO || m.tipo == P_DESVIO || m.tipo == P_RITMO || m.tipo == P_SEQUENCIA) p.vezes += aperto / 3;
+  if (p.zona > 6 && m.tipo != P_SILENCIO) p.zona -= min(2, aperto / 3);
+  return p;
+}
+
+Prova provaDeDefesa() {
+  int q = numeroDoInimigo();
+  Modo m = LUTAS[q].defesa;
+  if (q == DA_TRANSMISSAO) m = CANAIS[luta.turno % 4];        // o programa muda de canal
+  if (q == DO_MIXER && luta.turno % 2) m = MISTURA;
+  if (q == DO_MAESTRO && luta.turno % 3) m = LUTAS[random(0, DO_MAESTRO)].defesa;     // ele rege todos os outros
+  return montarProva(m, apertoDaLuta(true));
+}
+
+Prova provaDeAtaque(int8_t habilidade) {
+  Modo m = LUTAS[numeroDoInimigo()].ataque;
+  if (numeroDoInimigo() == DO_MAESTRO && luta.turno % 2) m = LUTAS[random(0, DO_MAESTRO)].ataque;
+  int aperto = apertoDaLuta(false) + luta.aceleracao;
+  Prova p = montarProva(m, min(7, aperto));
+  float corre = 1 - raiva * RAIVA_NO_RITMO;                   // a raiva treme a mão
+  if (habilidade == TERREMOTO) corre *= 0.72f;
+  p.ritmo = max(380.0f, p.ritmo * corre);
+  if (p.tipo == P_FORCA || p.tipo == P_CEGO) p.zona = max(4, p.zona - raiva / 45);
+  return p;
+}
+
+// a primeira vez em cada prova tem explicação na tela
+bool precisaDeAula(const Prova& p) {
+  uint64_t bit = 1ULL << (p.tipo * 4 + (p.jeito & 3));
+  if (jaEnsinou & bit) return false;
+  jaEnsinou |= bit;
+  return true;
+}
+
+void comecarProva(Fase fase) {
+  TextoProva t = textoDaProva(luta.prova);
+  strlcpy(luta.texto, t.curto, sizeof(luta.texto));
+  strlcpy(luta.lcd, t.curto, sizeof(luta.lcd));
+  luta.aula = false;
+  luta.local = !pedalConectado;
+  jogo.comecar(luta.prova);
+  irPara(fase);
 }
 
 void carregarImagensDaLuta() {
@@ -324,8 +458,9 @@ void comecarLuta(uint8_t qual, int area) {
   float forca = luta.chefe ? 1.0f - 0.07f * desgaste : 1.0f;
   luta.vidaMax = lroundf(b.vida * luta.i->vida * forca);
   luta.vida = luta.vidaMax;
-  luta.ataque = lroundf(b.ataque * luta.i->ataque * forca);
+  luta.ataque = lroundf(b.ataque * luta.i->ataque * forca * PESO_DO_INIMIGO);
   luta.defesa = b.defesa * luta.i->defesa;
+  luta.molhado = clima.molhado();
   soltarImagem(monstro);
   carregarImagensDaLuta();
   snprintf(luta.texto, sizeof(luta.texto), "%s!", luta.i->nome);
@@ -341,8 +476,7 @@ void comecarLuta(uint8_t qual, int area) {
 // ------------------------------------------------------------------ VEZ DO INIMIGO
 void vezDoInimigo() {
   char t[40];
-  if (luta.tonto) {
-    luta.tonto = false;
+  if (luta.tonto) {                                        // o ícone fica até a rodada virar
     falar("Ele esta tonto!", "Ele esta tonto!", D_RODADA, 1000);
     return;
   }
@@ -354,16 +488,10 @@ void vezDoInimigo() {
   else if (luta.intencao == VAI_FORTE) strlcpy(t, "vem com TUDO!", sizeof(t));
   else                                 strlcpy(t, luta.i->golpe, sizeof(t));
   t[0] = toupper(t[0]);
-  falar(t, "Prepare o OK...", D_DEFESA, 1000);
-}
-
-void comecarDefesa() {
-  luta.alvo = random(1000, 1650);
-  if (luta.chefe) luta.alvo = luta.alvo * 85 / 100;
-  bool podeEsconder = luta.intencao == VAI_FORTE && !luta.muralha && temLuz(LUZ_TEM_MAO);
-  strlcpy(luta.texto, luta.muralha ? "A muralha segura!" : podeEsconder ? "Tampe o sensor!" : "OK quando fechar!", sizeof(luta.texto));
-  strlcpy(luta.lcd, podeEsconder ? "Se esconda!" : "OK na hora certa", sizeof(luta.lcd));
-  irPara(FASE_DEFESA);
+  luta.prova = provaDeDefesa();
+  luta.aula = !luta.muralha && precisaDeAula(luta.prova);
+  const char* curto = luta.muralha ? "A muralha segura" : textoDaProva(luta.prova).curto;
+  falar(t, curto, D_DEFESA, luta.aula ? 3600 : 1100);
 }
 
 void efeitoDoTruque(Truque truque, int dano) {
@@ -400,6 +528,7 @@ void efeitoDoTruque(Truque truque, int dano) {
       luta.ultimoDano = 0;
       break;
     case BLINDA:
+      luta.blindado++;
       luta.defesa *= 1.25f;
       strlcpy(luta.texto, "Ele ficou mais duro!", sizeof(luta.texto));
       break;
@@ -407,12 +536,13 @@ void efeitoDoTruque(Truque truque, int dano) {
   }
 }
 
-// ms = quando você apertou, contado do começo da defesa; negativo = não apertou
-void resolverDefesa(float ms) {
+// nota da prova: 88 ou mais é perfeita, 45 ou mais é boa
+void resolverDefesa(int nota) {
   if (luta.respondeu) return;
   luta.respondeu = true;
-  float erro = ms < 0 ? 9999 : fabsf(ms - luta.alvo);
-  luta.acertoDefesa = luta.muralha || erro <= 90 ? 2 : erro <= 220 ? 1 : 0;
+  if (luta.muralha) nota = 100;
+  luta.nota = nota;
+  luta.acertoDefesa = nota >= NOTA_OTIMA ? 2 : nota >= NOTA_BOA ? 1 : 0;
   luta.muralha = false;
 
   float poder = luta.intencao == VAI_FORTE ? 1.7f : 1.0f;
@@ -429,17 +559,21 @@ void resolverDefesa(float ms) {
       poder = 1.0f;
     }
   }
-  // Britador: defesa perfeita corta 70%
-  float corte = luta.acertoDefesa == 2 ? 0.30f : luta.acertoDefesa == 1 ? 0.75f : 1.0f;
+  // perfeita corta quase 80%; daí para baixo, quanto pior a nota, mais dói
+  float corte = luta.acertoDefesa == 2 ? 0.22f : luta.acertoDefesa == 1 ? 0.90f - (nota - NOTA_BOA) * 0.013f : 1.0f;
+  if (clima.frio()) corte *= 0.90f;                            // no frio a casca endurece
+  if (clima.calor() && luta.i->corpo == CARNE) corte *= 1.10f;
+  if (corrupcao >= 67) corte *= 1.15f;                         // o Ruído bate forte dos dois lados
   luta.escondeu = luta.intencao == VAI_FORTE && luta.acertoDefesa < 2 && temLuz(LUZ_TAMPADO);
   if (luta.escondeu) {
     corte = CORTE_ESCONDIDO;
     luta.acertoDefesa = 1;
   }
   int dano = calcularDano(atk, poder, defesa, 1.0f, corte);
-  vida = max(0, vida - dano);
+  vida = treino ? vidaMax : max(0, vida - dano);
   luta.numero = dano;
   luta.critico = luta.acertoDefesa == 0;
+  mudarRaiva(100.0f * dano / vidaMax + (luta.acertoDefesa == 0 ? 6 : 0));
 
   const char* COMO[] = { "ERROU a defesa", "Boa defesa!", "DEFESA PERFEITA!" };
   strlcpy(luta.texto, luta.escondeu ? "Voce se escondeu" : COMO[luta.acertoDefesa], sizeof(luta.texto));
@@ -474,6 +608,7 @@ void segundaParteDaRodada() {
 
 void novaRodada() {
   luta.turno++;
+  if (luta.tonto) luta.tonto--;
   if (luta.queimaDele) {
     luta.queimaDele--;
     luta.vida = max(0, luta.vida - luta.danoDaQueima);
@@ -497,54 +632,87 @@ void novaRodada() {
   segundaParteDaRodada();
 }
 
-void comecarBarra(int8_t habilidade) {
+#define ESMAGAR -2                // raiva cheia
+
+void comecarAtaque(int8_t habilidade) {
   luta.habilidade = habilidade;
-  luta.ida = 1000 - 50 * areaDaLuta;                 // cada área um pouco mais rápida
-  luta.ida = luta.ida * 100 / (100 + 22 * luta.aceleracao);
-  if (habilidade == TERREMOTO) luta.ida = luta.ida * 6 / 10;
-  strlcpy(luta.texto, "OK no laranja!", sizeof(luta.texto));
-  strlcpy(luta.lcd, "OK no centro!", sizeof(luta.lcd));
-  irPara(FASE_BARRA);
+  if (habilidade == ESMAGAR) {
+    luta.prova = Prova();
+    luta.prova.tipo = P_ESMAGA;
+    luta.prova.vezes = 34;
+    luta.prova.ritmo = 3000;
+    luta.prova.semente = random(1, 65000);
+  } else {
+    luta.prova = provaDeAtaque(habilidade);
+  }
+  if (precisaDeAula(luta.prova)) {
+    luta.aula = true;
+    falar("Seu golpe:", textoDaProva(luta.prova).curto, D_ATAQUE, 3600);
+    return;
+  }
+  comecarProva(FASE_BARRA);
 }
 
-// ms = quando você apertou, contado do começo da barra; negativo = deixou passar
-void resolverBarra(float ms) {
+void resolverAtaque(int nota) {
   if (luta.respondeu) return;
   luta.respondeu = true;
-  luta.cursor = ms < 0 ? 1.0f : posicaoBarra(ms, luta.ida);
-  luta.critico = ms >= 0 && fabsf(luta.cursor) <= 0.14f;
-  float precisao = luta.critico ? 1.5f : ms < 0 ? 0.6f : 1.0f;
+  luta.nota = nota;
+  luta.critico = nota >= NOTA_OTIMA;
+  float precisao = luta.critico ? 1.5f : nota >= NOTA_BOA ? 0.85f + (nota - NOTA_BOA) * 0.006f : 0.45f;
 
   float poder = 1.0f, elemento = 1.0f;
+  char nota2[24] = "";
+  bool raio = luta.habilidade == RAIO, esmaga = luta.habilidade == ESMAGAR;
   if (luta.habilidade >= 0) {
     poder = HABILIDADES[luta.habilidade].poder;
-    if (luta.habilidade != GRITO) elemento = contraFogo(luta.i->corpo);
     if (luta.habilidade == GRITO) {
-      elemento = 1.25f;
-      luta.tonto = true;
+      elemento = 1.25f * clima.som();
+      luta.tonto = 1;
       mudarCorrupcao(5);
       chiar(230, 420);
+    } else {
+      elemento = raio ? contraRaio(luta.i->corpo) : contraFogo(luta.i->corpo);
     }
+    if (elemento > 1.3f)      strlcpy(nota2, raio ? " Conduziu!" : " Queimou!", sizeof(nota2));
+    else if (elemento < 0.9f) strlcpy(nota2, raio ? " Passou direto" : " Metal aguenta", sizeof(nota2));
+  }
+  if (esmaga) {
+    poder = 1.0f + nota * 0.02f;                               // até 3 vezes
+    precisao = 1.0f;
+    luta.critico = nota >= 70;
+    if (luta.critico) { luta.tonto = 1; strlcpy(nota2, " ATORDOOU!", sizeof(nota2)); }
   }
   float def = luta.defesa * (luta.intencao == VAI_GUARDAR ? 3.0f : 1.0f);
-  float forca = ataque;
-  if (luta.furia) {
-    luta.furia--;
-    forca *= 1.4f;
-  }
+  if (clima.seco() && luta.i->corpo == MAQUINA) def *= 1.15f;
+  float forca = ataque * (1 + raiva * RAIVA_NO_ATAQUE) * (corrupcao >= 67 ? 1.15f : 1.0f);
+  // o escudo do Subwoofer só abre com golpe perfeito
+  bool escudo = numeroDoInimigo() == DO_SUBWOOFER && !luta.critico;
+  if (escudo) { precisao *= 0.4f; strlcpy(nota2, " O escudo segurou", sizeof(nota2)); }
+
   int dano = calcularDano(forca, poder, def, elemento, precisao);
   luta.vida = max(0, luta.vida - dano);
   if (luta.habilidade == FORNALHA) {
-    luta.queimaDele = 2;
+    luta.queimaDele = clima.calor() ? 3 : 2;
     luta.danoDaQueima = max(1, dano / 3);
   }
+  // chão molhado: o choque pula para ele... ou volta para você
+  if (raio && clima.molhado()) {
+    if (nota >= NOTA_BOA) {
+      if (luta.critico || random(0, 100) < 40) { luta.tonto = 1; strlcpy(nota2, " ATORDOOU!", sizeof(nota2)); }
+    } else {
+      int choque = max(1, vidaMax * 8 / 100);
+      vida = max(1, vida - choque);
+      snprintf(nota2, sizeof(nota2), " Choque em voce -%d", choque);
+      chiar(200, 340);
+    }
+  }
+  if (esmaga) raiva = 0;
+  else mudarRaiva(luta.critico ? 5 : 2);
+
   luta.numero = dano;
   luta.ultimoDano = dano;
-  if (luta.critico)      strlcpy(luta.texto, "CRITICO!", sizeof(luta.texto));
-  else if (ms < 0)       strlcpy(luta.texto, "Demorou! Golpe fraco", sizeof(luta.texto));
-  else                   strlcpy(luta.texto, "Acertou", sizeof(luta.texto));
-  if (elemento > 1.3f)      strlcat(luta.texto, " Fogo na carne!", sizeof(luta.texto));
-  else if (elemento < 0.9f) strlcat(luta.texto, " Metal aguenta fogo", sizeof(luta.texto));
+  strlcpy(luta.texto, esmaga ? "ESMAGOU!" : luta.critico ? "PERFEITO!" : nota >= NOTA_BOA ? "Acertou" : "Raspou", sizeof(luta.texto));
+  strlcat(luta.texto, nota2, sizeof(luta.texto));
   snprintf(luta.lcd, sizeof(luta.lcd), "%s -%d", luta.critico ? "CRITICO!" : "Acertou", dano);
   animarLcd(luta.critico ? LCD_CRITICO : LCD_GOLPE, 0);
   tocarEfeito(luta.critico ? FX_CRITICO : FX_GOLPE);
@@ -565,12 +733,12 @@ void usarHabilidade(uint8_t h) {
     return;
   }
   if (h == FURIA) {
-    luta.furia = 2;
+    mudarRaiva(clima.calor() ? 34 : 50);                       // mudarRaiva já aumenta no calor
     tocarEfeito(FX_ALTAR);
-    falar("FURIA! Ataque +40%", "Furia! +40%", D_INIMIGO, 1000);
+    falar("A raiva subiu!", "Raiva +50!", D_INIMIGO, 1000);
     return;
   }
-  comecarBarra(h);
+  comecarAtaque(h);
 }
 
 // devolve false se não adiantava usar (não gasta o item)
@@ -607,6 +775,7 @@ void vencer() {
   if (luta.noEscuro && temLuz(LUZ_ESCURO)) luta.ganhouXp *= XP_NO_ESCURO;    // tem que ficar escuro do começo ao fim
   luta.ganhouSucata = b.sucata * (luta.chefe ? 10 : 1);
   luta.nivelAntes = nivel;
+  if (treino) luta.ganhouXp = luta.ganhouSucata = 0;
   xpTotal += luta.ganhouXp;
   sucata += luta.ganhouSucata;
   calcularAtributos();
@@ -615,7 +784,7 @@ void vencer() {
     mana = manaMax;
   }
   if (luta.engolidos) itens[0] = min(9, itens[0] + luta.engolidos * 2);   // devolve em dobro
-  if (luta.chefe) {
+  if (luta.chefe && !treino) {
     chefeVencido[areaDaLuta] = true;
     vida = vidaMax;
     mana = manaMax;
@@ -641,12 +810,25 @@ void perder() {
 }
 
 // ------------------------------------------------------------------ BOTÕES
-// O PEDAL mede o tempo do aperto nele mesmo: o atraso do rádio não atrapalha a mira.
-void golpeDoPedal(uint32_t cena, float ms) {
-  if (cena != numeroDaCena || ms < 0) return;           // chegou tarde: já é outra cena
-  if (luta.fase == FASE_BARRA) resolverBarra(ms);
-  else if (luta.fase == FASE_DEFESA) resolverDefesa(ms);
+// A prova roda no PEDAL, que manda a nota pronta: o atraso do rádio não atrapalha.
+void golpeDoPedal(uint32_t cena, float nota) {
+  if (cena != numeroDaCena || luta.local) return;       // chegou tarde: já é outra cena
+  if (luta.fase == FASE_BARRA) resolverAtaque(nota);
+  else if (luta.fase == FASE_DEFESA) resolverDefesa(nota);
 }
+
+// onde você está na prova: só serve para a tela 2.0" desenhar igual ao OLED
+void espelhoDoPedal(const Mensagem& m) {
+  if ((uint32_t)m.umidade != numeroDaCena || luta.local || !momentoPreciso()) return;
+  jogo.pos = m.temperatura;
+  jogo.medidor = m.giro;
+  memcpy(&jogo.acertos, m.linha1, 2);
+  memcpy(&jogo.erros, m.linha1 + 2, 2);
+  jogo.passo = m.linha1[4];
+  jogo.soma = 100.0f * __builtin_popcount(jogo.acertos);
+}
+
+bool peloTeclado = false;          // o botão veio do Monitor Serial
 
 void botaoDaLuta(uint8_t botao, uint8_t acao, int8_t giro) {
   int mover = botao == B_CIMA ? -1 : botao == B_BAIXO ? 1 : botao == B_ENC_GIRO ? (giro > 0 ? 1 : -1) : 0;
@@ -660,7 +842,7 @@ void botaoDaLuta(uint8_t botao, uint8_t acao, int8_t giro) {
       if (ok) {
         uint8_t o = luta.opcao;
         luta.opcao = 0;
-        if (o == 0) comecarBarra(-1);
+        if (o == 0) comecarAtaque(raiva >= 100 ? ESMAGAR : -1);
         else if (o == 1) irPara(FASE_HABILIDADE);
         else if (o == 2) irPara(FASE_ITEM);
         else if (luta.chefe) falar("De chefe nao se foge!", "Nao da p/ fugir", D_MENU, 900);
@@ -692,11 +874,12 @@ void botaoDaLuta(uint8_t botao, uint8_t acao, int8_t giro) {
         return;
       }
       break;
-    case FASE_BARRA:                                 // sem o tempo do PEDAL: vale o relógio do AMP
-      if (ok && passou > 120) resolverBarra(passou);
-      return;
+    case FASE_BARRA:                                 // no teclado, a prova é jogada aqui mesmo
     case FASE_DEFESA:
-      if (ok && passou > 120) resolverDefesa(passou);
+      if (!peloTeclado) return;                      // botão atrasado do PEDAL: a prova é dele
+      luta.local = true;
+      if (botao == B_ENC_GIRO) jogo.girar(giro, passou);
+      else jogo.apertar(botao, passou);
       return;
     case FASE_VITORIA:
       if (ok && passou > 1700) sairDaLuta(LUTA_VENCEU);
@@ -733,23 +916,35 @@ void andarLuta() {
                         else irPara(FASE_MENU);
                         break;
         case D_INIMIGO: vezDoInimigo(); break;
-        case D_DEFESA:  comecarDefesa(); break;
+        case D_ATAQUE:  comecarProva(FASE_BARRA); break;
+        case D_DEFESA:  comecarProva(FASE_DEFESA); break;
+        case D_FASE2:   vezDoInimigo(); break;
         case D_RODADA:  novaRodada(); break;
         case D_FUGIR:   sairDaLuta(LUTA_FUGIU); break;
         case D_DERROTA: perder(); break;
       }
       break;
     case FASE_BARRA:
-      if (passou > (uint32_t)luta.ida * BARRA_PASSADAS + 60) resolverBarra(-1);
+    case FASE_DEFESA: {
+      if (luta.local) jogo.andar(passou);
+      bool muralha = luta.fase == FASE_DEFESA && luta.muralha && passou > 900;
+      bool sumiu = passou > (uint32_t)jogo.dura + 1100;       // a nota do PEDAL não chegou
+      if (!muralha && !sumiu && !(luta.local && jogo.acabou)) break;
+      int nota = luta.local && jogo.acabou ? jogo.nota : (int)jogo.notaAgora();
+      if (luta.fase == FASE_BARRA) resolverAtaque(nota);
+      else resolverDefesa(nota);
       break;
+    }
     case FASE_GOLPE:
       if (passou < 1000) break;
       if (luta.vida <= 0) vencer();
+      else if (luta.chefe && !luta.fase2 && luta.vida * 2 <= luta.vidaMax) {
+        luta.fase2 = true;
+        chiar(255, 900);
+        tocarEfeito(FX_CRITICO);
+        falar("ELE FICOU FURIOSO!", "ELE SE ENFURECEU", D_FASE2, 1500);
+      }
       else vezDoInimigo();
-      break;
-    case FASE_DEFESA:
-      if (luta.muralha && passou >= luta.alvo) resolverDefesa(luta.alvo);
-      else if (passou > (uint32_t)luta.alvo + 320) resolverDefesa(-1);
       break;
     case FASE_APANHA:
       if (passou < 1200) break;
@@ -763,7 +958,7 @@ void andarLuta() {
 
 // ------------------------------------------------------------------ TEXTO DO LCD
 void lcdDaLuta(char* l1, char* l2) {
-  const char* OPCOES[] = { "Atacar", "Habilidade", "Item", "Fugir" };
+  const char* OPCOES[] = { raiva >= 100 ? "ESMAGAR!" : "Atacar", "Habilidade", "Item", "Fugir" };
   const char ICONE_INTENCAO[] = { 5, 6, 7, 8 };      // na ordem de Intencao
   uint8_t lista[QTD_HABILIDADES];
   switch (luta.fase) {
@@ -800,8 +995,8 @@ void lcdDaLuta(char* l1, char* l2) {
 
 // ------------------------------------------------------------------ DESENHO
 #define PAINEL_Y 200
-#define FAIXA_Y 232          // onde ficam a barra e o anel
-#define FAIXA_A 56
+#define PROVA_Y 218          // onde a prova é desenhada
+#define PROVA_A 80
 #define COR_PAINEL 0x0841
 #define COR_BRASA 0x9A00
 
@@ -872,38 +1067,99 @@ void linhaDaLista(int y, const char* nome, const char* direita, const char* ajud
   quadro.setFont(&fonts::Font2);
 }
 
-void desenharBarra(float ms) {
-  quadro.fillRect(0, FAIXA_Y, 240, FAIXA_A, COR_PAINEL);
-  int y = FAIXA_Y + 14;
-  quadro.fillRect(10, y, 220, 26, 0x18C3);
-  int zona = 110 * 14 / 100;
-  quadro.fillRect(120 - zona * 5 / 2, y, zona * 5, 26, COR_BRASA);
-  quadro.fillRect(120 - zona, y, zona * 2, 26, COR_LARANJA);
-  quadro.drawRect(9, y - 1, 222, 28, 0x8410);
-  float p = luta.respondeu ? luta.cursor : posicaoBarra(ms, luta.ida);
-  int x = 120 + (int)(p * 109);
-  quadro.fillRect(x - 2, y - 7, 5, 40, TFT_WHITE);
+// pinta a prova na tela 2.0": os 128 x 48 pontos dela viram 240 x 80
+struct TelaProva {
+  static uint16_t tinta(uint8_t cor) {
+    const uint16_t TINTAS[] = { COR_PAINEL, 0x39E7, 0xC618, COR_LARANJA, 0x2FE6, TFT_RED, TFT_WHITE };
+    return TINTAS[cor];
+  }
+  static int X(int x) { return x * 15 / 8; }
+  static int Y(int y) { return PROVA_Y + y * 5 / 3; }
+  void caixa(int x, int y, int w, int h, uint8_t cor) {
+    if (w <= 0 || h <= 0) return;
+    quadro.fillRect(X(x), Y(y), max(1, X(x + w) - X(x)), max(1, Y(y + h) - Y(y)), tinta(cor));
+  }
+  void borda(int x, int y, int w, int h, uint8_t cor) { quadro.drawRect(X(x), Y(y), X(x + w) - X(x), Y(y + h) - Y(y), tinta(cor)); }
+  void bola(int x, int y, int raio, uint8_t cor) { quadro.fillCircle(X(x), Y(y), raio * 7 / 4, tinta(cor)); }
+  void tri(int a, int b, int c, int d, int e, int f, uint8_t cor) { quadro.fillTriangle(X(a), Y(b), X(c), Y(d), X(e), Y(f), tinta(cor)); }
+  void texto(int x, int y, const char* t, uint8_t tamanho, uint8_t cor) {
+    quadro.setFont(tamanho > 1 ? &fonts::Font4 : &fonts::Font2);
+    quadro.setTextDatum(top_center);
+    quadro.setTextColor(tinta(cor));
+    quadro.drawString(t, X(x), Y(y));
+  }
+};
+
+void desenharProvaNaTela(uint32_t passou) {
+  // na prova de sintonia, quanto tempo você ficou na faixa é contado aqui também
+  if (!luta.local && jogo.p.tipo == P_SINTONIA && passou > jogo.ultimo) {
+    float dt = (passou - jogo.ultimo) / 1000.0f;
+    jogo.ultimo = passou;
+    if (passou > 800) {
+      jogo.total += dt;
+      if (fabsf(jogo.pos - jogo.alvo(passou)) <= jogo.p.zona) jogo.dentro += dt;
+    }
+  }
+  quadro.setClipRect(0, PROVA_Y, 240, PROVA_A);
+  quadro.fillRect(0, PROVA_Y, 240, PROVA_A, COR_PAINEL);
+  TelaProva tela;
+  desenharProva(tela, jogo, passou);
+  quadro.clearClipRect();
 }
 
-void desenharAnel(float ms) {
-  quadro.fillRect(0, FAIXA_Y, 240, FAIXA_A, COR_PAINEL);
-  int cy = FAIXA_Y + FAIXA_A / 2;
-  float falta = 1.0f - ms / luta.alvo;            // 1 no começo, 0 na hora certa
-  bool agora = fabsf(ms - luta.alvo) <= 90;
-  quadro.fillCircle(120, cy, 9, agora ? TFT_GREEN : COR_BRASA);
-  quadro.drawCircle(120, cy, 10, TFT_WHITE);
-  // duas paredes que fecham no centro: mais fácil de ler do que um círculo na tela estreita
-  int d = 12 + (int)(max(falta, -0.12f) * 100);
-  uint16_t cor = agora ? TFT_GREEN : TFT_WHITE;
-  quadro.fillRect(120 - d - 5, cy - 22, 5, 44, cor);
-  quadro.fillRect(120 + d, cy - 22, 5, 44, cor);
-  quadro.setTextColor(agora ? TFT_GREEN : 0x5ACB);
-  quadro.setTextDatum(middle_center);
-  quadro.setFont(&fonts::Font2);
-  if (agora) {
-    quadro.drawString("AGORA!", 45, cy);
-    quadro.drawString("AGORA!", 195, cy);
+// ------------------------------------------------------------------ ÍCONES DE ESTADO
+void desenharIcone(uint8_t qual, int x, int y, int numero = 0) {
+  uint16_t* tela = (uint16_t*)quadro.getBuffer();
+  for (int j = 0; j < ICONE_L; j++) {
+    for (int i = 0; i < ICONE_L; i++) {
+      uint16_t c = ICONES[qual][j * ICONE_L + i];
+      if (c != TRANSPARENTE) tela[(y + j) * 240 + x + i] = __builtin_bswap16(c);
+    }
   }
+  if (numero < 2) return;
+  quadro.setFont(&fonts::Font0);
+  quadro.setTextDatum(top_left);
+  quadro.setTextColor(TFT_WHITE, TFT_BLACK);
+  char t[4];
+  snprintf(t, sizeof(t), "%d", numero);
+  quadro.drawString(t, x + 13, y + 11);
+}
+
+// embaixo da vida dele, o que ele tem. No canto de baixo, o que você tem. À direita, o clima
+void desenharIcones(uint32_t ms) {
+  int x = 5, y = CENA_Y + 4;
+  if (luta.tonto)   { desenharIcone(IC_TONTO, x, y + (int)lroundf(1.5f * sinf(ms * 0.006f)), luta.tonto); x += 21; }
+  if (luta.queimaDele) { desenharIcone(IC_FOGO, x, y, luta.queimaDele); x += 21; }
+  if (luta.molhado) { desenharIcone(IC_GOTA, x, y); x += 21; }
+  if (luta.intencao == VAI_GUARDAR || luta.blindado || numeroDoInimigo() == DO_SUBWOOFER) { desenharIcone(IC_ESCUDO, x, y, luta.blindado); x += 21; }
+  if (luta.fase2)   { desenharIcone(IC_FURIA, x, y); x += 21; }
+
+  x = 5;
+  y = CENA_Y + CENA_A - ICONE_L - 3;
+  if (luta.queima)  { desenharIcone(IC_FOGO, x, y, luta.queima); x += 21; }
+  if (luta.preso)   { desenharIcone(IC_PRESO, x, y); x += 21; }
+  if (luta.muralha) { desenharIcone(IC_ESCUDO, x, y); x += 21; }
+  if (raiva >= 100) { desenharIcone(IC_FURIA, x, y); x += 21; }
+
+  x = 240 - ICONE_L - 5;
+  y = CENA_Y + 4;
+  if (clima.calor())   { desenharIcone(IC_SOL, x, y); x -= 21; }
+  if (clima.frio())    { desenharIcone(IC_GELO, x, y); x -= 21; }
+  if (clima.molhado()) { desenharIcone(IC_GOTA, x, y); x -= 21; }
+  if (clima.seco())    { desenharIcone(IC_SECO, x, y); x -= 21; }
+  if (temLuz(LUZ_ESCURO)) desenharIcone(IC_LUA, x, y);
+}
+
+// ------------------------------------------------------------------ RODAPÉ
+// a raiva: uma barra que esquenta. Cheia, ela pulsa devagar
+void desenharRaiva(int y) {
+  quadro.setFont(&fonts::Font0);
+  quadro.setTextDatum(top_left);
+  quadro.setTextColor(raiva >= 100 ? TFT_YELLOW : raiva >= 50 ? COR_LARANJA : 0x8410);
+  quadro.drawString("RAIVA", 5, y);
+  quadro.drawRect(40, y, 196, 8, 0x4208);
+  int cheio = 194 * raiva / 100;
+  for (int i = 0; i < cheio; i++) quadro.drawFastVLine(41 + i, y + 1, 6, quadro.color565(140 + i * 115 / 194, i * 150 / 194, 10));
 }
 
 void desenharPainel() {
@@ -919,7 +1175,7 @@ void desenharPainel() {
       iconeIntencao(8, 206);
       quadro.setTextColor(luta.intencao == VAI_FORTE ? TFT_RED : TFT_WHITE);
       quadro.drawString(textoIntencao(), 30, 206);
-      const char* OPCOES[] = { "ATACAR", "HABILIDADE", "ITEM", "FUGIR" };
+      const char* OPCOES[] = { raiva >= 100 ? "ESMAGAR!" : "ATACAR", "HABILIDADE", "ITEM", "FUGIR" };
       for (uint8_t i = 0; i < 4; i++) botaoDoMenu(4 + (i % 2) * 119, 228 + (i / 2) * 31, OPCOES[i], luta.opcao == i);
       break;
     }
@@ -942,13 +1198,15 @@ void desenharPainel() {
       }
       break;
     case FASE_BARRA:
-    case FASE_DEFESA:
+    case FASE_DEFESA: {
+      bool esconde = luta.fase == FASE_DEFESA && luta.intencao == VAI_FORTE && temLuz(LUZ_TEM_MAO);
       quadro.setTextDatum(top_center);
       quadro.setTextColor(TFT_WHITE);
-      quadro.drawString(luta.texto, 120, 208);
-      if (luta.fase == FASE_BARRA) desenharBarra(passou);
-      else desenharAnel(passou);
+      snprintf(t, sizeof(t), esconde ? "%s ou TAMPE O LDR" : "%s", luta.texto);
+      quadro.drawString(t, 120, 202);
+      desenharProvaNaTela(passou);
       break;
+    }
     case FASE_VITORIA: {
       quadro.setTextDatum(top_center);
       quadro.setTextColor(COR_LARANJA);
@@ -966,7 +1224,7 @@ void desenharPainel() {
       }
       if (luta.chefe && areaDaLuta < QTD_AREAS) {
         quadro.setTextColor(TFT_YELLOW);
-        snprintf(t, sizeof(t), "Aprendeu: %s", HABILIDADES[areaDaLuta].nome);
+        snprintf(t, sizeof(t), "Aprendeu: %s", HABILIDADES[areaDaLuta + 1].nome);
         quadro.drawString(t, 120, 264);
       }
       quadro.setTextColor(0x8410);
@@ -984,6 +1242,21 @@ void desenharPainel() {
       if (luta.chefe) quadro.drawString("A fita gastou: ele volta mais fraco", 120, 276);
       break;
     default: {
+      if (luta.aula && luta.fase == FASE_TEXTO) {              // primeira vez nesta prova: explica
+        TextoProva aula = textoDaProva(luta.prova);
+        quadro.setTextDatum(top_center);
+        quadro.setTextColor(0x8C71);
+        quadro.drawString(luta.texto, 120, 203);
+        quadro.setFont(&fonts::Font4);
+        if (quadro.textWidth(aula.curto) > 234) quadro.setFont(&fonts::Font2);
+        quadro.setTextColor(COR_LARANJA);
+        quadro.drawString(aula.curto, 120, 221);
+        quadro.setFont(&fonts::Font2);
+        quadro.setTextColor(TFT_WHITE);
+        quadro.drawString(aula.linha1, 120, 250);
+        quadro.drawString(aula.linha2, 120, 268);
+        break;
+      }
       quadro.setTextDatum(middle_center);
       quadro.setFont(strlen(luta.texto) <= 15 ? &fonts::Font4 : &fonts::Font2);
       bool ruim = luta.fase == FASE_APANHA && luta.acertoDefesa == 0;
@@ -996,6 +1269,7 @@ void desenharPainel() {
 
   // rodapé: sua situação
   if (luta.fase != FASE_DERROTA) {
+    if (!momentoPreciso() && luta.fase != FASE_VITORIA) desenharRaiva(289);
     quadro.setFont(&fonts::Font2);
     quadro.setTextDatum(top_left);
     quadro.fillRect(0, 300, 240, 20, TFT_BLACK);
@@ -1061,11 +1335,10 @@ void desenharLuta() {
   uint32_t agora = millis();
   uint32_t passou = agora - luta.inicio;
 
-  // barra e defesa: a cena fica parada e só a faixa do meio é enviada, bem rápido
+  // na prova a cena fica parada e só a faixa dela é enviada, bem rápido
   if (momentoPreciso() && !luta.painelMudou) {
-    if (luta.fase == FASE_BARRA) desenharBarra(passou);
-    else desenharAnel(passou);
-    enviarPedacoDaTela(FAIXA_Y, FAIXA_A);
+    desenharProvaNaTela(passou);
+    enviarPedacoDaTela(PROVA_Y, PROVA_A);
     return;
   }
 
@@ -1091,8 +1364,11 @@ void desenharLuta() {
       break;
     default: break;
   }
+  if (luta.tonto && luta.fase != FASE_GOLPE) p.luz = min<uint8_t>(p.luz, 22);     // atordoado: apagado
   uint16_t* cena = (uint16_t*)quadro.getBuffer() + CENA_Y * CENA_L;
   desenharCena(cena, agora, p);
+  tempoNaCena(cena, agora, clima.molhado(), clima.frio(), clima.calor(), clima.seco());
+  if (temLuz(LUZ_ESCURO)) escuroNaCena(cena, agora);
 
   // com muita Corrupção, a tela chia sozinha de vez em quando
   if (corrupcao >= 34 && luta.fase == FASE_MENU && agora > luta.ruidoAte + 5200 - corrupcao * 25) chiar(60 + corrupcao, 170);
@@ -1100,6 +1376,7 @@ void desenharLuta() {
 
   if (luta.fase == FASE_GOLPE)  desenharNumero(passou, 120, 100, luta.critico ? TFT_YELLOW : TFT_WHITE);
   if (luta.fase == FASE_APANHA) desenharNumero(passou, 120, 170, TFT_RED);
+  if (luta.fase != FASE_VITORIA && luta.fase != FASE_DERROTA) desenharIcones(agora);
   if (luta.semImagem && luta.fase != FASE_VITORIA) {
     quadro.setFont(&fonts::Font2);
     quadro.setTextDatum(middle_center);

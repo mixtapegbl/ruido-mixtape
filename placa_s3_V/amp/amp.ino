@@ -61,6 +61,8 @@ SPIClass spiSD(HSPI);        // barramento SPI só do cartão SD
 #define SPI_FREQ_TELAS 16000000   // 2.0": 16 MHz (a 27 MHz deu ruído; regra do t10)
 
 #include "../../comum/mensagem.h"   // Mensagem, MACs e canal do rádio
+#include "../../comum/provas.h"     // as provas da luta: iguais nas duas placas
+#include "clima.h"                  // calor, frio, seco e molhado
 
 #include "mapas_padrao.h"           // mapas de reserva
 
@@ -216,6 +218,14 @@ volatile int8_t sinalDbm = 0;            // força do sinal do PEDAL (perto de -
 uint32_t botoesRecebidos = 0;            // quantos botões já chegaram pelo rádio
 char ultimoBotao[10] = "nenhum";
 const char* NOME_BOTAO[] = { "MENU", "CIMA", "BAIXO", "OK", "VOLTAR", "GIRO OK", "GIRO" };
+
+// um aviso curto na linha de baixo do LCD; depois volta o texto da sala
+char avisoTexto[17] = "";
+uint32_t avisoAte = 0;
+void avisar(const char* t, uint16_t ms) {
+  strlcpy(avisoTexto, t, sizeof(avisoTexto));
+  avisoAte = millis() + ms;
+}
 
 // o acontecimento que o LCD do PEDAL vai animar (AnimLcd, no mensagem.h)
 uint8_t lcdAnim = LCD_NADA, lcdValor = 0;
@@ -473,6 +483,7 @@ void cuidarDoSom() {
 }
 
 #include "imagens.h"
+#include "icones.h"
 #include "batalha.h"
 
 // --- CARREGAR O MAPA -----------------------------------------------------------
@@ -627,7 +638,15 @@ void entrarNaSala(int8_t id) {
   saidaEscolhida = 0;
   menuAberto = false;
   strlcpy(evento, s.texto, sizeof(evento));
-  if (primeira && temLuz(LUZ_ESCURO)) mudarCorrupcao(CORRUPCAO_SALA_ESCURA);
+  if (!trocando) {                                   // a caminhada: medo no escuro, calma na luz, e a raiva esfria
+    if (temLuz(LUZ_ESCURO)) {
+      mudarCorrupcao(MEDO_POR_SALA);
+      avisar("Esta escuro aqui", 1700);
+    } else if (primeira && temLuz(LUZ_TEM_QUARTO)) {
+      mudarCorrupcao(-CALMA_POR_SALA);
+    }
+    mudarRaiva(-8);
+  }
 
   if (s.inimigo >= 0 && !s.resolvida) {
     Serial.printf("[SALA %d] %s | LUTA\n", id, s.nome);
@@ -641,6 +660,7 @@ void entrarNaSala(int8_t id) {
   else if (!strcmp(s.tipo, "altar")) {
     vida = vidaMax;
     mana = manaMax;
+    raiva = 0;
     if (!altarLimpou && corrupcao > 0) {
       altarLimpou = true;
       mudarCorrupcao(-10);
@@ -780,6 +800,7 @@ void recomecar() {
   fimDeJogo = false;
   xpTotal = 0;
   corrupcao = 0;
+  raiva = 0;
   sucata = 0;
   itens[0] = 2;
   itens[1] = 1;
@@ -818,6 +839,19 @@ void rebobinar() {
 // chamada pelo batalha.h quando a luta termina e você aperta OK
 void sairDaLuta(uint8_t fim) {
   bool eraChefe = luta.chefe;
+  if (treino) {                                      // luta chamada pelo teclado: não vale para o jogo
+    treino = false;
+    raiva = 0;
+    vida = vidaMax;
+    mana = manaMax;
+    luta = Luta();
+    soltarImagem(monstro);
+    musicaDoMapa();
+    pequena.fillScreen(TFT_BLACK);
+    enviarOled();
+    enviarOled();
+    return;
+  }
   soltarImagem(monstro);
   if (fim == LUTA_MORREU) {
     rebobinar();
@@ -869,7 +903,7 @@ void montarLcd(char* l1, char* l2) {
     *p++ = sel ? ']' : ' ';
   }
   *p = 0;
-  strlcpy(l2, evento, 17);
+  strlcpy(l2, avisoAte ? avisoTexto : evento, 17);
 }
 
 // tem monstro na sala ao lado? 0 não, 1 sim, 2 é o chefe (o coração do LCD acelera)
@@ -909,8 +943,8 @@ uint16_t corDoTipo(const Sala& s) {
   return 0x4A69;                                          // vazio
 }
 
-int px(int8_t x) { return 24 + x * 48; }
-int py(int8_t y) { return 24 + y * 48; }
+int noX(int8_t x) { return 24 + x * 48; }
+int noY(int8_t y) { return 24 + y * 48; }
 
 void pintarFinal() {
   quadro.fillScreen(TFT_BLACK);
@@ -952,7 +986,7 @@ void pintarMapa() {
       if (j < 0 || j < i || !salaVista(j)) continue;
       bool sel = (i == salaAtual && j == destinoSel) || (j == salaAtual && i == destinoSel);
       uint16_t cor = sel ? COR_LARANJA : COR_CORREDOR;
-      int x1 = px(salas[i].x), y1 = py(salas[i].y), x2 = px(salas[j].x), y2 = py(salas[j].y);
+      int x1 = noX(salas[i].x), y1 = noY(salas[i].y), x2 = noX(salas[j].x), y2 = noY(salas[j].y);
       quadro.drawLine(x1, y1, x2, y2, cor);
       if (x1 == x2) { quadro.drawLine(x1 - 1, y1, x2 - 1, y2, cor); quadro.drawLine(x1 + 1, y1, x2 + 1, y2, cor); }
       else          { quadro.drawLine(x1, y1 - 1, x2, y2 - 1, cor); quadro.drawLine(x1, y1 + 1, x2, y2 + 1, cor); }
@@ -964,7 +998,7 @@ void pintarMapa() {
   quadro.setTextDatum(middle_center);
   for (uint8_t i = 0; i < qtdSalas; i++) {
     if (!salaVista(i)) continue;                          // névoa total: nem aparece
-    int cx = px(salas[i].x), cy = py(salas[i].y);
+    int cx = noX(salas[i].x), cy = noY(salas[i].y);
     if (salas[i].visitada) {
       quadro.fillRoundRect(cx - 15, cy - 15, 30, 30, 4, corDoTipo(salas[i]));
     } else {
@@ -992,7 +1026,7 @@ void pintarMapa() {
   quadro.setFont(&fonts::Font2);
   quadro.setTextColor(COR_LARANJA);
   char linha[40];
-  snprintf(linha, sizeof(linha), "Area %d - %s", area, nomeArea);
+  snprintf(linha, sizeof(linha), "%d - %s", area, nomeArea);
   quadro.drawString(linha, 8, 246);
   quadro.setFont(&fonts::Font4);
   quadro.setTextColor(TFT_WHITE);
@@ -1011,7 +1045,11 @@ void pintarMapa() {
   quadro.setTextDatum(top_right);
   quadro.setTextColor(0x632C);
   if (temLuz(LUZ_ESCURO)) { quadro.setTextColor(0xB45F); quadro.drawString("ESCURO: XP +25%", 232, 246); }
-  else quadro.drawString(mapaDoSd ? "mapa: SD" : "mapa: embutido", 232, 246);
+  else if (!mapaDoSd) quadro.drawString("mapa: embutido", 232, 246);
+  else if (clima.vale()) {
+    snprintf(linha, sizeof(linha), "%.0fC %.0f%% %s", clima.temperatura, clima.umidade, clima.nome());
+    quadro.drawString(linha, 232, 246);
+  }
   if (temChave && !menuAberto) { quadro.setTextColor(TFT_YELLOW); quadro.drawString("chave", 232, 292); }
 
   // linha do PEDAL: mostra na tela se os botões estão chegando
@@ -1058,9 +1096,10 @@ void desenharStatus() {
   char linha[28];
   if (lutando()) {
     barra(0,  "INIM", luta.vida, luta.vidaMax, TFT_RED, false);
-    barra(16, "VIDA", vida, vidaMax, 0x2E68, false);
-    barra(32, "MANA", mana, manaMax, 0x339F, false);
-    barra(48, "CORR", corrupcao, 100, corCorrupcao(), corrupcao >= 67);
+    barra(13, "VIDA", vida, vidaMax, 0x2E68, false);
+    barra(26, "MANA", mana, manaMax, 0x339F, false);
+    barra(39, "CORR", corrupcao, 100, corCorrupcao(), corrupcao >= 67);
+    barra(52, "RAIV", raiva, 100, raiva >= 100 ? TFT_YELLOW : raiva >= 50 ? COR_LARANJA : 0x9A00, false);
   } else {
     int sobra;
     nivelDoXp(xpTotal, &sobra);
@@ -1072,7 +1111,7 @@ void desenharStatus() {
   pequena.setTextDatum(middle_left);
   pequena.setTextColor(COR_LARANJA, TFT_BLACK);
   snprintf(linha, sizeof(linha), "Nv%-2d S$%-4d O%d B%d A%d ", nivel, sucata, itens[0], itens[1], itens[2]);
-  pequena.drawString(linha, 2, 70);
+  pequena.drawString(linha, 2, 73);
 }
 
 // ----------------------------------------------------------------------------
@@ -1233,8 +1272,16 @@ void mostrarInfo() {
                 (unsigned long)botoesRecebidos, digitalRead(BOTAO_TOQUE), (unsigned)ESP.getFreeHeap());
 }
 
+// chama um monstro pelo teclado, para treinar: não gasta vida nem dá XP
+void treinar(uint8_t qual) {
+  comecarLuta(qual, qual / 4 + 1);
+  treino = true;
+}
+
 bool lerTeclado() {
   bool usou = false;
+  static uint8_t daVez = 0;
+  peloTeclado = true;
   while (Serial.available()) {
     char c = Serial.read();
     usou = true;
@@ -1244,8 +1291,11 @@ bool lerTeclado() {
     else if (c == 'm') usarBotao(B_MENU, CLIQUE, 0);
     else if (c == 'v') usarBotao(B_VOLTAR, CLIQUE, 0);
     else if (c == 'r') { if (lutando()) sairDaLuta(LUTA_FUGIU); usarBotao(B_VOLTAR, SEGUROU, 0); }
-    else if (c == 'l' && !lutando() && !trocando) comecarLuta(COMUM_DA_AREA(area, random(0, 3)), area);
-    else if (c == 'c' && !lutando() && !trocando) comecarLuta(CHEFE_DA_AREA(area), area);
+    else if (c == 'a') usarBotao(B_ENC_GIRO, CLIQUE, -1);
+    else if (c == 'd') usarBotao(B_ENC_GIRO, CLIQUE, 1);
+    else if (c == 'l' && !lutando() && !trocando) treinar(COMUM_DA_AREA(area, random(0, 3)));
+    else if (c == 'c' && !lutando() && !trocando) treinar(CHEFE_DA_AREA(area));
+    else if (c == 'n' && !lutando() && !trocando) { treinar(daVez); daVez = (daVez + 1) % 20; }
     else if (c == 'p' && !lutando() && !trocando) irParaArea(area % QTD_AREAS + 1);
     else {
       usou = false;
@@ -1254,6 +1304,7 @@ bool lerTeclado() {
       if (c == '-' && volumeMusica > 0)  { volumeMusica--; enviarVolume(); }
     }
   }
+  peloTeclado = false;
   return usou;
 }
 
@@ -1282,6 +1333,19 @@ void loop() {
       ultimoGolpe = m.contador;
       botoesRecebidos++;
       golpeDoPedal((uint32_t)m.umidade, m.temperatura);
+      continue;
+    }
+    if (m.tipo == MSG_PROVA) {
+      espelhoDoPedal(m);
+      continue;
+    }
+    if (m.tipo == MSG_CLIMA) {
+      if (clima.ler(m.temperatura, m.umidade)) {
+        Serial.printf("[CLIMA] %.1f C, %.0f%%: %s\n", clima.temperatura, clima.umidade, clima.nome());
+        avisar(clima.aviso(), 2500);
+        if (lutando()) luta.molhado = clima.molhado();
+      }
+      mudou = true;
       continue;
     }
     if (m.tipo == MSG_LUZ) {
@@ -1326,6 +1390,11 @@ void loop() {
     pedalConectado = conectado;
     Serial.println(conectado ? "== Placa E CONECTADA ==" : "== Placa E SEM SINAL ==");
     mudou = true;                           // manda o LCD atual e atualiza a linha do PEDAL na tela
+  }
+
+  if (avisoAte && millis() > avisoAte) {             // o aviso venceu: volta o texto da sala
+    avisoAte = 0;
+    enviarLcd();
   }
 
   if (lutando()) {

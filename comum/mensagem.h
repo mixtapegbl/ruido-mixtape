@@ -23,7 +23,8 @@ enum TipoMsg : uint8_t {
   MSG_CLIMA = 4,   // PEDAL -> AMP: temperatura e umidade do DHT11
   MSG_BATALHA = 5, // AMP -> PEDAL: o que o OLED mostra durante a luta
   MSG_GOLPE = 6,   // PEDAL -> AMP: apertou OK na barra ou na defesa, com o tempo exato
-  MSG_LUZ = 7      // PEDAL -> AMP: os dois LDR
+  MSG_LUZ = 7,     // PEDAL -> AMP: os dois LDR
+  MSG_PROVA = 8    // PEDAL -> AMP: como você está indo na prova, 16 vezes por segundo
 };
 
 enum Botao : uint8_t { B_MENU, B_CIMA, B_BAIXO, B_OK, B_VOLTAR, B_ENC_SW, B_ENC_GIRO };
@@ -44,11 +45,12 @@ typedef struct __attribute__((packed)) {
 
 // --- A luta usa a mesma mensagem, com outro sentido nos campos ----------------
 // MSG_BATALHA: botao = cena do OLED · acao = intenção do inimigo
-//              giro = metade da zona de crítico, em % · temperatura = tempo do movimento (ms)
 //              umidade = há quantos ms a cena começou · contador = número da cena
-//              linha1 = título · linha2 = texto
-// MSG_GOLPE:   botao = cena · temperatura = ms desde o começo dela · umidade = número da cena
-enum CenaOled : uint8_t { OLED_NORMAL, OLED_INTENCAO, OLED_BARRA, OLED_DEFESA, OLED_TEXTO };
+//              linha1 = título · linha2 = texto (na prova: os 10 bytes da Prova, do provas.h)
+// MSG_PROVA:   umidade = número da cena · temperatura = onde você está · giro = medidor
+//              linha1 = acertos, erros e passo
+// MSG_GOLPE:   a prova acabou · temperatura = nota de 0 a 100 · umidade = número da cena
+enum CenaOled : uint8_t { OLED_NORMAL, OLED_INTENCAO, OLED_PROVA, OLED_TEXTO };
 enum Intencao : uint8_t { VAI_ATACAR, VAI_FORTE, VAI_GUARDAR, VAI_TRUQUE };
 
 // --- A luz do quarto e a mão ---------------------------------------------------

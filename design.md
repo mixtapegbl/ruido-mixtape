@@ -80,11 +80,28 @@ RPG de exploração de salas e batalhas por turnos, jogado em duas ESP32-S3: uma
 | Só apertar "Atacar" cansa | Barra de precisão + **defesa ativa** (apertar no tempo certo reduz o dano) |
 
 - **Menu:** Atacar / Habilidade / Item / Fugir.
-- **Barra de precisão:** um cursor corre no **OLED** da Placa E (128 pixels, liso); OK perto do centro = crítico. Sem OLED, cai para a linha de baixo do 16x2.
-- **Intenção do inimigo:** ícone grande no **OLED** (espada, escudo ou caveira); o 16x2 fica com o texto.
-- **Defesa ativa:** o OLED mostra o "AGORA!" no tempo certo; o buzzer dá o sinal.
-- **O tempo do OK é medido no PEDAL**, por interrupção. O AMP recebe "apertou aos 812 ms", então o atraso do rádio não estraga a mira.
-- **Errar a defesa** sobe 3 de Corrupção. **Subir de nível** enche vida e mana. A defesa perfeita também evita o truque.
+- **Provas (26/12, ideia do Gabriel: cada monstro com a sua mecânica):** cada monstro tem uma prova de ataque e uma de defesa, com os seus números. Ficam em `comum/provas.h` (as regras e o desenho, iguais nas duas placas) e na tabela `LUTAS` do `batalha.h` (quem usa o quê).
+- **A prova roda no PEDAL**, que dá uma nota de 0 a 100 e manda para o AMP. O atraso do rádio não atrapalha. O AMP desenha a mesma prova na 2.0", porque as duas sorteiam com a mesma semente.
+- **Nota:** 88 ou mais é perfeita (dano ×1,5 no ataque; só 22% do dano na defesa e o truque não pega) · 45 ou mais é boa · abaixo disso, o golpe raspa ou você apanha inteiro.
+- **Na primeira vez** em cada prova, a tela explica o que fazer.
+
+| Prova | O que você faz | Quem usa |
+|---|---|---|
+| Fechar | OK quando as paredes fecham; ele finge | Operário, Subwoofer |
+| Lado | gire para o lado de onde ele vem (ou para o contrário) | Rato-Fio, Locutor, Mixer |
+| Desvio | gire e fique no vão (faísca, esteira que puxa, sucção, badalo) | Drone, Esteira-Mãe, Boca, Sino, Mixer |
+| Manivela | gire sem parar, sacuda ou siga a seta | Crocodilo, Sanguessuga, Cabo-Serpente |
+| Sequência | repita os botões, na ordem ou ao avesso | Fungo-Eco, Fita Rebobinada |
+| Ritmo | OK quando a nota cruza a linha | Freira, Órgão, Maestro |
+| Sintonia | gire e siga a faixa que anda | Transmissão, Soprano |
+| Silêncio | gire só quando ele não escuta | Ouvinte, Soprano |
+| Barra, Mira, Força, Cego | os quatro jeitos de você bater: faixa que foge, alvo que anda, martelo que carrega, ponto fraco invisível | todos |
+| Esmagar | raiva cheia: gire o mais rápido que der | você |
+
+- **A Última Transmissão muda de canal** a cada turno. **O Maestro rege** a prova de qualquer um. **Todo chefe se enfurece** com metade da vida.
+- **Raiva:** apanhar enche; cada ponto dá +0,4% de dano, mas acelera a sua prova. Cheia, o ATACAR vira **ESMAGAR** (até 3× o dano e atordoa). Esfria 8 por sala, e o altar zera.
+- **Ícones:** embaixo da vida dele ficam atordoado, queimando, molhado, escudo e furioso; no canto de baixo, os seus; à direita, o clima.
+- **Errar a defesa** sobe 3 de Corrupção (5 no escuro). **Subir de nível** enche vida e mana.
 - **O número do dano** aparece inteiro e se desfaz em chiado.
 - **Troca de área:** o mau contato do fio toma as telas, mostra "ÁREA N" e firma no mapa novo (o desenho muda no máximo 3 vezes por segundo, por causa da epilepsia).
 
@@ -99,21 +116,22 @@ dano = Ataque × Poder × (20 / (20 + Defesa_do_alvo)) × Elemento × Clima × P
 - **Precisão:** Normal ×1,0 · **Crítico ×1,5**.
 - **Variação:** sorteio entre ×0,9 e ×1,1, só para os números não ficarem sempre iguais (o golpe sempre acerta).
 - Dano mínimo = 1. Arredondar para inteiro no final.
-- **Defesa ativa:** perfeita = −50% (Britador −70%) · boa = −25% · errou = sem redução.
+- **Defesa:** pela nota da prova: perfeita = −78% · boa = de −10% a −65% · errou = sem redução.
 - **Quem age primeiro:** maior Velocidade. Empate = o jogador.
 - **Fugir:** 100% de chance contra inimigos comuns, mas custa 10% da Sucata que você carrega. Não dá para fugir de chefes.
 
 **Inimigos base por área** (os detalhes de cada um mudam em cima disso). Números medidos em 26/12 com um robô jogando 48 partidas inteiras:
 | Área | Vida | Ataque | Defesa | Sucata | XP |
 |---|---|---|---|---|---|
-| 1 Fábrica | 22 | 6 | 3 | 5 | 10 |
-| 2 Esgoto | 48 | 11 | 6 | 15 | 30 |
-| 3 Rádio | 85 | 18 | 10 | 35 | 70 |
-| 4 Catedral | 135 | 26 | 15 | 65 | 130 |
+| 1 Fábrica | 32 | 7 | 3 | 5 | 10 |
+| 2 Esgoto | 68 | 13 | 6 | 15 | 30 |
+| 3 Rádio | 104 | 20 | 10 | 35 | 70 |
+| 4 Catedral | 145 | 27 | 15 | 65 | 130 |
 | 5 Núcleo | 200 | 35 | 21 | 110 | 220 |
 - **Chefe:** Sucata e XP ×10; vida e ataque próprios (tabela `INIMIGOS` do `batalha.h`).
 - **A fita gasta:** cada morte para um chefe deixa ele 7% mais fraco (até 42%). Ninguém fica preso para sempre.
-- **Mortes por partida no teste:** quase 0 com ótima mira, 2 com mira média, 6 com mira ruim. Todas chegaram ao fim.
+- **Peso dos inimigos:** ataque ×1,7 (`PESO_DO_INIMIGO`, no `batalha.h`): é o botão geral da dificuldade.
+- **Mortes por partida no teste (26/12):** 0,7 para quem joga muito bem, 7 para o jogador médio e 23 para o novato. Antes era 0, 2 e 6. Todas chegaram ao fim.
 
 - **Fraquezas por tipo (proposta do Claude [ok]):**
   - Cada inimigo tem um **corpo**: **Máquina**, **Carne** ou **Espectro**.
@@ -392,7 +410,7 @@ Vozes ao norte..
 ## 10. Mundo real dentro do jogo
 - **RTC DS1302:** dia/noite seguindo a hora real (variantes noturnas das 22h às 6h) e data/hora em cada save.
 - **DHT11:** temperatura e umidade da sala viram o clima do jogo.
-- **LDR 1 (luz do quarto):** jogar no escuro dá **+25% de XP** (tem que ficar escuro a luta toda), mas cada sala nova sobe 2 de Corrupção, errar a defesa sobe 5 em vez de 3, e os sussurros aparecem mais.
+- **LDR 1 (luz do quarto):** jogar no escuro dá **+25% de XP** (tem que ficar escuro a luta toda), mas cada sala andada sobe 1 de Corrupção, errar a defesa sobe 5 em vez de 3, e os sussurros aparecem mais.
 - **LDR 2 (sua mão):** no golpe forte, tampar o sensor é se esconder: leva só 35% do dano e sobe 2 de Corrupção. Vale por 4 s e no golpe comum não ajuda. Com o quarto escuro não funciona: já tem sombra demais.
 - **Pinos do PEDAL:** LDR 1 no 7, LDR 2 no 3, e o DHT11 passa para o 15. Só o 1 ao 10 medem com o rádio ligado.
 - **Valor:** leitura direta do pino, de 0 (escuro) a 4095 (o máximo), sem média e sem ensinar. Escuro ou tampado abaixo de 900 (uns 3 lux), claro de novo acima de 1300 (uns 6 lux): contas com o GL5528 (15 k em 10 lux, gama 0,7) e 10 k. O quarto só muda depois de 2 s. Os dois limites ficam em `minha_luz.h`, e o OLED mostra o valor dos dois.
@@ -403,22 +421,18 @@ Faixas largas, porque o DHT11 tem erro de ~±2 °C e ~±5% de umidade. Para troc
 - **Temperatura:** Frio < 20 °C · Ameno 20–28 °C · Quente > 28 °C
 - **Umidade:** Seco < 40% · Normal 40–70% · Úmido > 70%
 
-### 10.2 Efeitos: todo clima tem vantagem e desvantagem
-| Clima | Vantagem do jogador | Desvantagem do jogador | Visual (2.0") |
+### 10.2 Efeitos: todo clima muda o jeito de lutar (26/12)
+| Clima | Ajuda você | Atrapalha você | Visual (2.0") |
 |---|---|---|---|
-| Frio | Defesa +10% | Fogo −20% | Hálito / gelo nas bordas |
-| Quente | Fogo +20% | Inimigos de Carne +15% de ataque | Faíscas, ar tremendo |
-| Úmido | Elétrico +20% | Você leva +20% de dano Elétrico | Goteiras, névoa |
-| Seco | Som +10% | Máquinas +15% de defesa | Poeira |
-| Frio + Úmido | — | — | **Chuva** (só visual) |
-| Ameno + Normal | — | — | Neutro (também é o clima de quando o sensor falha) |
+| Frio (< 20 °C) | apanha 10% menos | fogo −20%, e o marcador **escorrega** quando você gira | geada nas bordas |
+| Calor (> 28 °C) | fogo +20%, a queima dura mais, a raiva sobe 1,5× | tudo 7% mais rápido, Carne bate 10% mais forte | brasas subindo |
+| Molhado (> 70%) | **Raio +25% a +55%** (quanto mais úmido, mais forte) e atordoa | errou o Raio, o choque volta (8% da vida) | chuva |
+| Seco (< 40%) | Grito +15% | Raio −15%, Máquinas com +15% de defesa | poeira |
+| Escuro | XP +25% | **Ruído +1 a cada sala, de medo**; as provas aparecem só de perto; a imagem ondula | lanterna |
+| Luz acesa | cada sala nova baixa 1 de Corrupção | — | — |
 
-### 10.3 Proteção contra trapaça
-**Princípio:** nenhum clima é sempre melhor, então mexer no sensor não compensa.
-1. **Média lenta:** o jogo usa a média dos últimos 10 minutos, não a leitura do momento.
-2. **Saltos impossíveis são descartados:** mais de 3 °C ou 15% de umidade em 1 minuto = leitura ignorada (o valor anterior continua).
-3. **Clima fixo por área:** decidido ao **entrar na área**, e fica igual até sair. Mexer no sensor no meio da batalha não muda nada.
-4. **Sensor com erro ou desconectado:** clima neutro (Ameno + Normal), sem vantagem.
+### 10.3 Mexer no sensor vale (decidido em 26/12)
+Molhar o ambiente de propósito faz parte do jogo: **sopre no DHT11** e o chão molha em 10 a 20 s. Por isso o clima vale na hora, sem média lenta. Sensor sem leitura por 1 minuto = clima neutro.
 
 ### 10.4 Ruído de verdade × trapaça (não punir quem joga certo)
 O DS1302 e o DHT11 dão leituras erradas de vez em quando, mesmo com tudo ligado certo (fio comprido, mau contato, ruído elétrico). **Uma leitura estranha nunca é punição: é só descartada em silêncio.**
