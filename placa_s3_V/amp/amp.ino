@@ -9,6 +9,15 @@
 //   MENU                           -> +10 de Corrupção (teste da barra)
 //   VOLTAR (segurar 2 s)           -> recomeça o mapa
 //
+// Sem o PEDAL dá para jogar pelo Monitor Serial (115200), uma letra por vez:
+//   w = CIMA   s = BAIXO   e = OK   m = MENU   r = recomeça   i = informações
+// A última linha da tela 2.0" mostra se o PEDAL está chegando e qual foi o último botão.
+//
+// Música: lê /som/fabrica.wav (explorando) e /som/chefe.wav (sala do chefe) do SD e manda
+// pelo fio para a CAIXA, que precisa estar com o t11_mistura_toca gravado.
+//   AMP 39 (TX) -> CAIXA 16 (RX2)   ·   AMP 40 (RX) <- CAIXA 17 (TX2)   ·   GND com GND
+//   Monitor Serial:  + / - = volume da música
+//
 // Mapa: lê /mapas/area1.json do SD. Sem SD, usa o mapa embutido abaixo.
 // Arduino IDE: ESP32S3 Dev Module · Flash 16MB · PSRAM OPI
 // Biblioteca: ArduinoJson (Benoit Blanchon), versão 7
@@ -42,6 +51,9 @@ SPIClass spiSD(HSPI);        // barramento SPI só do cartão SD
 #define SD_CS      14
 #define T09_BLK    48   // luz da 0.96" (PWM). É o mesmo pino do LED da placa: o LED não é mais usado
 #define BOTAO_TOQUE 42  // TTP223: um toque religa as duas telas (teste 13)
+#define UART_TX    39   // fio para o RX2 (16) da CAIXA
+#define UART_RX    40   // fio que vem do TX2 (17) da CAIXA
+#define UART_BAUD  921600
 #define SPI_FREQ_TELAS 16000000   // 2.0": 16 MHz (a 27 MHz deu ruído; regra do t10)
 
 #include "../../comum/mensagem.h"   // Mensagem, MACs e canal do rádio
@@ -197,7 +209,16 @@ Mensagem fila[TAM_FILA];
 volatile uint8_t filaIni = 0, filaFim = 0;
 portMUX_TYPE trava = portMUX_INITIALIZER_UNLOCKED;
 volatile uint32_t ultimoContatoE = 0;
+bool pedalConectado = false;
+volatile int8_t sinalDbm = 0;            // força do sinal do PEDAL (perto de -40 é forte, -80 é fraco)
+uint32_t botoesRecebidos = 0;            // quantos botões já chegaram pelo rádio
+char ultimoBotao[10] = "nenhum";
+const char* NOME_BOTAO[] = { "MENU", "CIMA", "BAIXO", "OK", "VOLTAR", "GIRO OK", "GIRO" };
 
+// alguém falou com o AMP, mas não é o PEDAL cadastrado (ou a mensagem é de outra versão)
+volatile bool chegouEstranho = false;
+uint8_t macEstranho[6];
+volatile int tamEstranho = 0;
 
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 0)
 void aoEnviar(const esp_now_send_info_t* info, esp_now_send_status_t status) {}
@@ -206,8 +227,14 @@ void aoEnviar(const uint8_t* mac, esp_now_send_status_t status) {}
 #endif
 
 void aoReceber(const esp_now_recv_info_t* info, const uint8_t* dados, int tam) {
-  if (tam != sizeof(Mensagem) || memcmp(info->src_addr, macPlacaE, 6) != 0) return;
+  if (tam != sizeof(Mensagem) || memcmp(info->src_addr, macPlacaE, 6) != 0) {
+    memcpy(macEstranho, info->src_addr, 6);
+    tamEstranho = tam;
+    chegouEstranho = true;
+    return;
+  }
   ultimoContatoE = millis();
+  sinalDbm = info->rx_ctrl->rssi;
   portENTER_CRITICAL(&trava);
   uint8_t prox = (filaFim + 1) % TAM_FILA;
   if (prox != filaIni) { memcpy(&fila[filaFim], dados, sizeof(Mensagem)); filaFim = prox; }
@@ -233,6 +260,7 @@ void enviarParaE(uint8_t tipo, const char* l1 = "", const char* l2 = "") {
 bool iniciarRadio() {
   WiFi.mode(WIFI_STA);
   WiFi.disconnect();
+  WiFi.setSleep(false);                  // rádio sempre acordado: não perde mensagem cochilando
   esp_wifi_set_channel(CANAL_RADIO, WIFI_SECOND_CHAN_NONE);
   if (esp_now_init() != ESP_OK) return false;
   esp_now_register_send_cb(aoEnviar);
@@ -286,6 +314,188 @@ void carregarMapa() {
   Serial.println("[MAPA] Mapa embutido");
 }
 
+// --- SOM: MÚSICA DO SD E EFEITOS PELO FIO DA CAIXA (protocolo do teste 11) ------
+// quadro: A5 5A | tipo | número | tamanho (2 bytes) | dados | verificação (XOR)
+#define T_SOM     0x01
+#define T_INICIO  0x02
+#define T_VOLUME  0x04
+#define T_EFEITO  0x10
+#define T_CREDITO 0x81
+enum Efeito : uint8_t { FX_GOLPE, FX_CRITICO, FX_DANO, FX_MOEDA, FX_ALTAR };
+
+File wav;
+const char* musicaAtual = "";
+bool tocando = false;
+uint32_t wavInicio = 0, wavTamanho = 0, wavRestante = 0, wavTaxa = 0;
+uint16_t wavCanais = 0;
+uint8_t juntar = 1;                      // 2 = junta 2 amostras em 1 (44,1 kHz vira 22 kHz)
+int creditos = 0;                        // pedaços que a CAIXA pediu
+uint8_t numeroQuadro = 0;
+int volumeMusica = 7, volumeEfeitos = 8;
+uint32_t ultimoCredito = 0;
+bool caixaConectada = false;
+
+void enviarQuadro(uint8_t tipo, const uint8_t* dados, uint16_t n) {
+  uint8_t cab[6] = { 0xA5, 0x5A, tipo, numeroQuadro++, (uint8_t)(n & 0xFF), (uint8_t)(n >> 8) };
+  uint8_t soma = cab[2] ^ cab[3] ^ cab[4] ^ cab[5];
+  for (uint16_t i = 0; i < n; i++) soma ^= dados[i];
+  Serial1.write(cab, 6);
+  if (n) Serial1.write(dados, n);
+  Serial1.write(soma);
+}
+
+void tocarEfeito(uint8_t n) {
+  enviarQuadro(T_EFEITO, &n, 1);
+}
+
+void enviarVolume() {
+  uint8_t v[2] = { (uint8_t)volumeMusica, (uint8_t)volumeEfeitos };
+  enviarQuadro(T_VOLUME, v, 2);
+}
+
+// avisa a CAIXA que vai começar uma música (também serve para acordar a CAIXA que ligou depois)
+void avisarInicio() {
+  uint32_t taxa = wavTaxa / juntar;
+  uint8_t t[4] = { (uint8_t)taxa, (uint8_t)(taxa >> 8), (uint8_t)(taxa >> 16), (uint8_t)(taxa >> 24) };
+  creditos = 0;
+  enviarQuadro(T_INICIO, t, 4);
+  enviarVolume();
+  ultimoCredito = millis();
+}
+
+uint32_t ler32(File& f) {
+  uint8_t b[4] = {0};
+  f.read(b, 4);
+  return b[0] | (b[1] << 8) | (b[2] << 16) | ((uint32_t)b[3] << 24);
+}
+
+uint16_t ler16(File& f) {
+  uint8_t b[2] = {0};
+  f.read(b, 2);
+  return b[0] | (b[1] << 8);
+}
+
+// abre o WAV e deixa no começo do som; devolve false se o arquivo não servir
+bool abrirWav(const char* caminho) {
+  if (wav) wav.close();
+  wav = SD.open(caminho, FILE_READ);
+  if (!wav) return false;
+
+  char id[5] = {0}, tipo[5] = {0};
+  wav.read((uint8_t*)id, 4);
+  ler32(wav);
+  wav.read((uint8_t*)tipo, 4);
+  if (strcmp(id, "RIFF") || strcmp(tipo, "WAVE")) return false;
+
+  uint16_t formato = 0, bits = 0;
+  while (wav.available()) {
+    char bloco[5] = {0};
+    wav.read((uint8_t*)bloco, 4);
+    uint32_t tam = ler32(wav);
+    if (!strcmp(bloco, "fmt ")) {
+      formato = ler16(wav);
+      wavCanais = ler16(wav);
+      wavTaxa = ler32(wav);
+      ler32(wav);
+      ler16(wav);
+      bits = ler16(wav);
+      if (tam > 16) wav.seek(wav.position() + (tam - 16));
+    } else if (!strcmp(bloco, "data")) {
+      if (formato != 1 || bits != 16 || wavCanais < 1 || wavCanais > 2 || tam == 0) return false;
+      juntar = wavTaxa > 32000 ? 2 : 1;
+      wavInicio = wav.position();
+      wavTamanho = tam - tam % (wavCanais * 2 * juntar);
+      wavRestante = wavTamanho;
+      return true;
+    } else {
+      wav.seek(wav.position() + tam + (tam & 1));
+    }
+  }
+  return false;
+}
+
+void tocarMusica(const char* caminho) {
+  if (!strcmp(musicaAtual, caminho)) return;       // já é essa: não recomeça a cada sala
+  musicaAtual = caminho;
+  tocando = sdOk && abrirWav(caminho);
+  Serial.printf("[SOM] %s: %s\n", caminho, tocando ? "OK" : "nao abriu (confira o cartao)");
+  if (tocando) avisarInicio();
+}
+
+// lê do SD e manda 256 amostras; no fim do arquivo volta ao começo (a trilha é um loop)
+void enviarPedaco() {
+  static int16_t entrada[256 * 2 * 2];
+  static int16_t saida[256];
+  if (wavRestante == 0) {
+    wav.seek(wavInicio);
+    wavRestante = wavTamanho;
+  }
+  uint32_t passo = wavCanais * 2 * juntar;         // bytes do arquivo para cada amostra enviada
+  uint32_t pedir = 256UL * passo;
+  if (pedir > wavRestante) pedir = wavRestante;
+  size_t lidos = wav.read((uint8_t*)entrada, pedir);
+  lidos -= lidos % passo;
+  if (lidos == 0) {
+    Serial.println("[SOM] O cartao parou de ler: musica desligada");
+    tocando = false;
+    wav.close();
+    return;
+  }
+  wavRestante -= lidos;
+
+  uint32_t n = lidos / passo;
+  uint8_t porAmostra = juntar * wavCanais;
+  for (uint32_t i = 0; i < n; i++) {
+    int32_t soma = 0;
+    for (uint8_t k = 0; k < porAmostra; k++) soma += entrada[i * porAmostra + k];
+    saida[i] = (int16_t)(soma / porAmostra);
+  }
+  enviarQuadro(T_SOM, (uint8_t*)saida, n * 2);
+}
+
+// lê os pedidos (CRÉDITO) que vêm da CAIXA
+void lerCaixa() {
+  static uint8_t passo = 0, tipo = 0, soma = 0, dado = 0;
+  static uint16_t tam = 0, pos = 0;
+  while (Serial1.available()) {
+    uint8_t b = Serial1.read();
+    switch (passo) {
+      case 0: if (b == 0xA5) passo = 1; break;
+      case 1: passo = (b == 0x5A) ? 2 : (b == 0xA5 ? 1 : 0); break;
+      case 2: tipo = b; soma = b; passo = 3; break;
+      case 3: soma ^= b; passo = 4; break;
+      case 4: tam = b; soma ^= b; passo = 5; break;
+      case 5:
+        tam |= (uint16_t)b << 8; soma ^= b; pos = 0; dado = 0;
+        passo = tam ? (tam <= 16 ? 6 : 0) : 7;
+        break;
+      case 6: if (pos == 0) dado = b; soma ^= b; if (++pos >= tam) passo = 7; break;
+      case 7:
+        if (b == soma && tipo == T_CREDITO) {
+          creditos = min(creditos + dado, 32);
+          ultimoCredito = millis();
+          caixaConectada = true;
+        }
+        passo = 0;
+        break;
+    }
+  }
+}
+
+// chamada em toda volta do loop(): mantém a música andando
+void cuidarDoSom() {
+  lerCaixa();
+  for (uint8_t i = 0; i < 8 && tocando && creditos > 0; i++) {
+    creditos--;
+    enviarPedaco();
+  }
+  // 2 s sem a CAIXA pedir nada: ela ligou depois ou reiniciou. Avisa de novo.
+  if (tocando && millis() - ultimoCredito > 2000) {
+    caixaConectada = false;
+    avisarInicio();
+  }
+}
+
 // --- LÓGICA --------------------------------------------------------------------
 uint8_t listarSaidas(uint8_t dirs[4]) {
   uint8_t n = 0;
@@ -309,12 +519,13 @@ void entrarNaSala(int8_t id) {
   saidaEscolhida = 0;
   strlcpy(evento, s.texto, sizeof(evento));
 
-  if (!strcmp(s.tipo, "bau") && !s.resolvida) { s.resolvida = true; sucata += 10; strlcpy(evento, "Bau: +10 Sucata", sizeof(evento)); }
-  else if (!strcmp(s.tipo, "chave") && !s.resolvida) { s.resolvida = true; temChave = true; strlcpy(evento, "Pegou a chave!", sizeof(evento)); }
-  else if (!strcmp(s.tipo, "altar")) { vida = vidaMax; mana = manaMax; strlcpy(evento, "Vida/mana cheias", sizeof(evento)); }
-  else if (!strcmp(s.tipo, "porta") && primeira) { strlcpy(evento, "Chave usada!", sizeof(evento)); }
+  if (!strcmp(s.tipo, "bau") && !s.resolvida) { s.resolvida = true; sucata += 10; strlcpy(evento, "Bau: +10 Sucata", sizeof(evento)); tocarEfeito(FX_MOEDA); }
+  else if (!strcmp(s.tipo, "chave") && !s.resolvida) { s.resolvida = true; temChave = true; strlcpy(evento, "Pegou a chave!", sizeof(evento)); tocarEfeito(FX_MOEDA); }
+  else if (!strcmp(s.tipo, "altar")) { vida = vidaMax; mana = manaMax; strlcpy(evento, "Vida/mana cheias", sizeof(evento)); tocarEfeito(FX_ALTAR); }
+  else if (!strcmp(s.tipo, "porta") && primeira) { strlcpy(evento, "Chave usada!", sizeof(evento)); tocarEfeito(FX_CRITICO); }
   else if (!strcmp(s.tipo, "inimigo") && !s.resolvida) { /* batalha: etapa 5 */ }
 
+  tocarMusica(!strcmp(s.tipo, "chefe") ? "/som/chefe.wav" : "/som/fabrica.wav");
   Serial.printf("[SALA %d] %s | %s\n", id, s.nome, evento);
 }
 
@@ -324,7 +535,7 @@ void tentarAndar() {
   if (!n) return;
   int8_t destino = salas[salaAtual].saida[dirs[saidaEscolhida % n]];
   Sala& d = salas[destino];
-  if (d.tranca && !d.visitada && !temChave) { strlcpy(evento, "Porta trancada!", sizeof(evento)); return; }
+  if (d.tranca && !d.visitada && !temChave) { strlcpy(evento, "Porta trancada!", sizeof(evento)); tocarEfeito(FX_DANO); return; }
   entrarNaSala(destino);
 }
 
@@ -437,6 +648,18 @@ void desenharMapa() {
   quadro.drawString(mapaDoSd ? "mapa: SD" : "mapa: embutido", 232, 246);
   if (temChave) { quadro.setTextColor(TFT_YELLOW); quadro.drawString("chave", 232, 292); }
 
+  // linha do PEDAL: mostra na tela se os botões estão chegando
+  quadro.setFont(&fonts::Font0);
+  quadro.setTextDatum(top_left);
+  quadro.setTextColor(pedalConectado ? TFT_GREEN : TFT_RED);
+  if (pedalConectado) snprintf(linha, sizeof(linha), "PEDAL OK %ddBm  %lu %s", sinalDbm, (unsigned long)botoesRecebidos, ultimoBotao);
+  else                snprintf(linha, sizeof(linha), "SEM PEDAL");
+  quadro.drawString(linha, 8, 311);
+  bool somOk = tocando && caixaConectada;
+  quadro.setTextDatum(top_right);
+  quadro.setTextColor(somOk ? TFT_GREEN : TFT_RED);
+  quadro.drawString(somOk ? "SOM OK" : (tocando ? "SEM CAIXA" : "SEM WAV"), 232, 311);
+
   quadro.pushSprite(0, 0);
 }
 
@@ -486,7 +709,17 @@ void setup() {
   pinMode(SD_CS, OUTPUT);  digitalWrite(SD_CS, HIGH);
 
   grande.init(); grande.setRotation(0);
-  quadro.setPsram(true); quadro.setColorDepth(16); quadro.createSprite(240, 320);
+  quadro.setPsram(true); quadro.setColorDepth(16);
+  bool quadroOk = quadro.createSprite(240, 320) != nullptr;
+  Serial.printf("[PSRAM] %u bytes · quadro da tela %s\n", (unsigned)ESP.getPsramSize(), quadroOk ? "OK" : "FALHOU");
+  if (!quadroOk || ESP.getPsramSize() == 0) {
+    Serial.println("[PSRAM] Marque Ferramentas > PSRAM > OPI PSRAM e grave de novo");
+    grande.fillScreen(TFT_BLACK);
+    grande.setTextColor(TFT_RED);
+    grande.setFont(&fonts::Font2);
+    grande.drawString("LIGUE A OPI PSRAM", 20, 150);
+    delay(3000);
+  }
 
   // regra do t10: o SD entra no SPI3 ANTES da tela 0.96"
   spiSD.begin(SD_SCK, SD_MISO, SD_MOSI, SD_CS);
@@ -505,6 +738,10 @@ void setup() {
   pequena.setRotation(3);                 // deitada 160x80 (calibrado em 21/12)
   pequena.setBrightness(255);
   pequena.fillScreen(TFT_BLACK);
+
+  Serial1.setRxBufferSize(1024);
+  Serial1.setTxBufferSize(8192);          // cabe a música enquanto a tela desenha
+  Serial1.begin(UART_BAUD, SERIAL_8N1, UART_RX, UART_TX);
 
   carregarMapa();
   recomecar();
@@ -529,50 +766,144 @@ void reiniciarTelas() {
 }
 
 void lerBotaoToque() {
-  static bool antes = false;
-  bool tocando = digitalRead(BOTAO_TOQUE) == HIGH;   // TTP223: HIGH enquanto encosta
-  if (tocando && !antes) {
+  // só vale depois de 300 ms encostado: um pulso falso não reinicia as telas no meio do jogo
+  static uint32_t desde = 0;
+  static bool jaReiniciou = false;
+  if (digitalRead(BOTAO_TOQUE) == LOW) {             // TTP223: HIGH enquanto encosta
+    desde = 0;
+    jaReiniciou = false;
+    return;
+  }
+  if (desde == 0) {
+    desde = millis();
+  }
+  if (!jaReiniciou && millis() - desde >= 300) {
+    jaReiniciou = true;
     reiniciarTelas();
   }
-  antes = tocando;
+}
+
+// Faz o que o botão manda. Serve para o PEDAL e para o teclado do Monitor Serial.
+void usarBotao(uint8_t botao, uint8_t acao, int8_t giro) {
+  uint8_t dirs[4];
+  uint8_t n = listarSaidas(dirs);
+
+  if (n == 1 && (botao == B_CIMA || botao == B_BAIXO || botao == B_ENC_GIRO)) {
+    strlcpy(evento, "So 1 saida: OK", sizeof(evento));   // não tem outra saída para escolher
+    return;
+  }
+
+  switch (botao) {
+    case B_CIMA:
+      if (n) saidaEscolhida = (saidaEscolhida + n - 1) % n;
+      break;
+    case B_BAIXO:
+      if (n) saidaEscolhida = (saidaEscolhida + 1) % n;
+      break;
+    case B_ENC_GIRO:
+      if (n) saidaEscolhida = (saidaEscolhida + n + (giro > 0 ? 1 : -1)) % n;
+      break;
+    case B_OK:
+    case B_ENC_SW:
+      if (acao == CLIQUE) tentarAndar();
+      break;
+    case B_MENU:
+      if (acao == CLIQUE) {
+        corrupcao = min(100, corrupcao + 10);
+        snprintf(evento, sizeof(evento), "Corrupcao %d", corrupcao);
+      }
+      break;
+    case B_VOLTAR:
+      if (acao == SEGUROU) {
+        recomecar();
+        strlcpy(evento, "Mapa reiniciado", sizeof(evento));
+      }
+      break;
+  }
+}
+
+void mostrarInfo() {
+  Serial.printf("[INFO] sinal %d dBm · sala %d · saida %d · mapa %s · pedal %s · botoes %lu · toque %d · memoria %u\n",
+                sinalDbm, salaAtual, saidaEscolhida, mapaDoSd ? "SD" : "embutido", pedalConectado ? "OK" : "sem sinal",
+                (unsigned long)botoesRecebidos, digitalRead(BOTAO_TOQUE), (unsigned)ESP.getFreeHeap());
+}
+
+bool lerTeclado() {
+  bool usou = false;
+  while (Serial.available()) {
+    char c = Serial.read();
+    usou = true;
+    if (c == 'w')      usarBotao(B_CIMA, CLIQUE, 0);
+    else if (c == 's') usarBotao(B_BAIXO, CLIQUE, 0);
+    else if (c == 'e') usarBotao(B_OK, CLIQUE, 0);
+    else if (c == 'm') usarBotao(B_MENU, CLIQUE, 0);
+    else if (c == 'r') usarBotao(B_VOLTAR, SEGUROU, 0);
+    else {
+      usou = false;
+      if (c == 'i') mostrarInfo();
+      if (c == '+' && volumeMusica < 10) { volumeMusica++; enviarVolume(); }
+      if (c == '-' && volumeMusica > 0)  { volumeMusica--; enviarVolume(); }
+    }
+  }
+  return usou;
 }
 
 void loop() {
   uint32_t agora = millis();
   bool mudou = false;
 
+  cuidarDoSom();
   lerBotaoToque();
+  if (lerTeclado()) {
+    mudou = true;
+  }
+  static bool somAntes = false;
+  if ((tocando && caixaConectada) != somAntes) {
+    somAntes = !somAntes;
+    Serial.println(somAntes ? "== CAIXA tocando ==" : "== CAIXA SEM SINAL ==");
+    mudou = true;
+  }
 
   Mensagem m;
   while (pegarDaFila(m)) {
-    if (m.tipo != MSG_BOTAO) continue;
-    uint8_t dirs[4];
-    uint8_t n = listarSaidas(dirs);
-    switch (m.botao) {
-      case B_CIMA:     if (n) saidaEscolhida = (saidaEscolhida + n - 1) % n; break;
-      case B_BAIXO:    if (n) saidaEscolhida = (saidaEscolhida + 1) % n; break;
-      case B_ENC_GIRO: if (n) saidaEscolhida = (saidaEscolhida + n + (m.giro > 0 ? 1 : -1)) % n; break;
-      case B_OK:
-      case B_ENC_SW:   if (m.acao == CLIQUE) tentarAndar(); break;
-      case B_MENU:     if (m.acao == CLIQUE) { corrupcao = min(100, corrupcao + 10); snprintf(evento, sizeof(evento), "Corrupcao %d", corrupcao); } break;
-      case B_VOLTAR:   if (m.acao == SEGUROU) { recomecar(); strlcpy(evento, "Mapa reiniciado", sizeof(evento)); } break;
-    }
+    if (m.tipo != MSG_BOTAO || m.botao > B_ENC_GIRO) continue;
+    static uint32_t ultimoContador = 0;
+    if (m.contador == ultimoContador) continue;   // repetição do mesmo aperto: já contou
+    ultimoContador = m.contador;
+    botoesRecebidos++;
+    strlcpy(ultimoBotao, NOME_BOTAO[m.botao], sizeof(ultimoBotao));
+    Serial.printf("[PEDAL] %s%s\n", ultimoBotao, m.acao == SEGUROU ? " (segurou)" : "");
+    usarBotao(m.botao, m.acao, m.giro);
     mudou = true;
+  }
+
+  static uint32_t ultimoAviso = 0;
+  if (chegouEstranho && agora - ultimoAviso >= 3000) {
+    chegouEstranho = false;
+    ultimoAviso = agora;
+    Serial.printf("[RADIO] Mensagem recusada de %02X:%02X:%02X:%02X:%02X:%02X, %d bytes (espero %d)\n",
+                  macEstranho[0], macEstranho[1], macEstranho[2], macEstranho[3], macEstranho[4], macEstranho[5],
+                  tamEstranho, (int)sizeof(Mensagem));
   }
 
   // ping + status da conexão
   static uint32_t ultimoPing = 0;
-  if (agora - ultimoPing >= 1000) { ultimoPing = agora; enviarParaE(MSG_PING); }
-  static bool conectadoAntes = false;
-  bool conectado = ultimoContatoE && (agora - ultimoContatoE < 3000);
-  if (conectado != conectadoAntes) {
-    conectadoAntes = conectado;
+  if (agora - ultimoPing >= 300) { ultimoPing = agora; enviarParaE(MSG_PING); }
+  // repete o texto do LCD a cada segundo: se um se perder, o próximo conserta
+  static uint32_t ultimoLcd = 0;
+  if (agora - ultimoLcd >= 1000) { ultimoLcd = agora; enviarLcd(); }
+  // usa millis() de novo: o rádio pode ter recebido algo depois do "agora" lá de cima
+  uint32_t contato = ultimoContatoE;
+  bool conectado = contato && (millis() - contato < 3000);
+  if (conectado != pedalConectado) {
+    pedalConectado = conectado;
     Serial.println(conectado ? "== Placa E CONECTADA ==" : "== Placa E SEM SINAL ==");
-    if (conectado) mudou = true;            // manda o LCD atual assim que conectar
+    mudou = true;                           // manda o LCD atual e atualiza a linha do PEDAL na tela
   }
 
   if (mudou) {
     desenharMapa();
+    cuidarDoSom();                          // desenhar demora: aproveita e manda mais música
     desenharStatus();
     enviarLcd();
   }

@@ -59,6 +59,7 @@ bool oledMudou = true;
 
 volatile uint32_t ultimoContatoV = 0;   // millis da última mensagem recebida da V
 volatile bool chegouLcd = false;
+volatile bool lcdApagado = true;         // o LCD está com outro texto (ex.: SEM SINAL)
 Mensagem lcdRecebido;
 uint32_t contadorEnvio = 0;
 
@@ -93,29 +94,56 @@ void ledPlaca(uint8_t r, uint8_t g, uint8_t b) { rgbLedWrite(LED_PLACA, r, g, b)
 void bip(uint16_t freq, uint16_t ms) { tone(BUZZER, freq, ms); }
 
 // --- ESP-NOW -------------------------------------------------------------------
+// 0 = esperando a resposta, 1 = o AMP recebeu, 2 = não recebeu
+volatile uint8_t resultadoEnvio = 0;
+volatile int8_t sinalDbm = 0;            // força do sinal do AMP (perto de -40 é forte, -80 é fraco)
+uint32_t enviosFalhos = 0;
+
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 0)
-void aoEnviar(const esp_now_send_info_t* info, esp_now_send_status_t status) {}
+void aoEnviar(const esp_now_send_info_t* info, esp_now_send_status_t status) {
 #else
-void aoEnviar(const uint8_t* mac, esp_now_send_status_t status) {}
+void aoEnviar(const uint8_t* mac, esp_now_send_status_t status) {
 #endif
+  resultadoEnvio = (status == ESP_NOW_SEND_SUCCESS) ? 1 : 2;
+}
 
 void aoReceber(const esp_now_recv_info_t* info, const uint8_t* dados, int tam) {
   if (tam != sizeof(Mensagem)) return;
   if (memcmp(info->src_addr, macPlacaV, 6) != 0) return;   // só aceita a Placa V
   ultimoContatoV = millis();
+  sinalDbm = info->rx_ctrl->rssi;
   const Mensagem* m = (const Mensagem*)dados;
-  if (m->tipo == MSG_LCD) { memcpy(&lcdRecebido, m, sizeof(Mensagem)); chegouLcd = true; }
+  if (m->tipo == MSG_LCD) {
+    // o AMP repete o texto a cada segundo; só escreve no LCD quando mudou
+    if (lcdApagado || strcmp(m->linha1, lcdRecebido.linha1) || strcmp(m->linha2, lcdRecebido.linha2)) {
+      memcpy(&lcdRecebido, m, sizeof(Mensagem));
+      lcdApagado = false;
+      chegouLcd = true;
+    }
+  }
 }
 
-void enviar(Mensagem& m) {
+// Manda e espera a confirmação. Se falhar, tenta de novo com o MESMO contador:
+// assim o AMP percebe a repetição e não conta o botão duas vezes.
+void enviar(Mensagem& m, uint8_t tentativas = 1) {
   m.contador = ++contadorEnvio;
-  esp_now_send(macPlacaV, (uint8_t*)&m, sizeof(Mensagem));
+  for (uint8_t i = 0; i < tentativas; i++) {
+    resultadoEnvio = 0;
+    if (esp_now_send(macPlacaV, (uint8_t*)&m, sizeof(Mensagem)) == ESP_OK) {
+      uint32_t inicio = millis();
+      while (resultadoEnvio == 0 && millis() - inicio < 20) {
+        delay(1);
+      }
+    }
+    if (resultadoEnvio == 1) return;
+    enviosFalhos++;
+  }
 }
 
 void enviarBotao(uint8_t botao, uint8_t acao, int8_t giro = 0) {
   Mensagem m = {};
   m.tipo = MSG_BOTAO; m.botao = botao; m.acao = acao; m.giro = giro;
-  enviar(m);
+  enviar(m, 5);                          // botão é importante: até 5 tentativas
   if (botao == B_ENC_GIRO) oledEncoder += giro;
   else snprintf(oledBotao, sizeof(oledBotao), "%s%s", NOMES[botao], acao == SEGUROU ? "*" : "");
   oledMudou = true;
@@ -125,6 +153,7 @@ void enviarBotao(uint8_t botao, uint8_t acao, int8_t giro = 0) {
 bool iniciarRadio() {
   WiFi.mode(WIFI_STA);
   WiFi.disconnect();
+  WiFi.setSleep(false);                  // rádio sempre acordado: não perde mensagem cochilando
   esp_wifi_set_channel(CANAL_RADIO, WIFI_SECOND_CHAN_NONE);
   if (esp_now_init() != ESP_OK) return false;
   esp_now_register_send_cb(aoEnviar);
@@ -241,7 +270,7 @@ void loop() {
 
   // --- ping e clima ---
   static uint32_t ultimoPing = 0, ultimoClima = 0;
-  if (agora - ultimoPing >= 1000) {
+  if (agora - ultimoPing >= 300) {        // vários por segundo: perder um ou outro não derruba
     ultimoPing = agora;
     Mensagem m = {}; m.tipo = MSG_PING; enviar(m);
   }
@@ -262,9 +291,19 @@ void loop() {
     lcd.setCursor(0, 1); lcd.printf("%-16s", lcdRecebido.linha2);
   }
 
+  static uint32_t ultimoRelato = 0;
+  if (agora - ultimoRelato >= 5000) {
+    ultimoRelato = agora;
+    Serial.printf("[RADIO] sinal do AMP %d dBm · enviados %lu · falhas %lu\n",
+                  sinalDbm, (unsigned long)contadorEnvio, (unsigned long)enviosFalhos);
+  }
+
   // --- status da conexão: LED onboard + LED RGB ---
   static bool conectadoAntes = false;
-  bool conectado = ultimoContatoV && (agora - ultimoContatoV < 3000);
+  // millis() de novo, e não "agora": o sinal pode ter chegado durante o DHT ou o LCD,
+  // e aí a conta com o "agora" antigo dava negativo e acusava SEM SINAL à toa
+  uint32_t contato = ultimoContatoV;
+  bool conectado = contato && (millis() - contato < 3000);
   if (conectado != conectadoAntes) {
     conectadoAntes = conectado;
     oledConectado = conectado; oledMudou = true;
@@ -273,6 +312,7 @@ void loop() {
       ledPlaca(40, 0, 0); ledRgb(1, 0, 0); Serial.println("== SEM SINAL da Placa V ==");
       lcd.setCursor(0, 0); lcd.print("   SEM SINAL    ");
       lcd.setCursor(0, 1); lcd.print("Ligue a Placa V ");
+      lcdApagado = true;
     }
   }
 
