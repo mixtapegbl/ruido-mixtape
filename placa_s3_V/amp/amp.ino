@@ -189,8 +189,9 @@ char evento[17] = "";        // linha 2 do LCD
 
 bool sdOk = false;
 bool mapaDoSd = false;
-bool cartaoCaiu = false;     // parou de responder: o jogo tenta religar sozinho
+bool cartaoCaiu = false;     // não abriu ao ligar ou parou no meio: o jogo tenta religar sozinho
 bool fimDeJogo = false;
+bool trocando = false;
 
 // menu de itens no mapa
 bool menuAberto = false;
@@ -535,18 +536,31 @@ void musicaDoMapa() {
   tocarUma(DA_AREA[area - 1], "/som/fabrica.wav");
 }
 
-// Mau contato no cartão: tenta ligar de novo sem travar o jogo
+// Mau contato no cartão: tenta de novo sem travar o jogo. Vale também se ele não abriu ao ligar.
+// Cada tentativa que falha espera mais que a anterior: 4 s, 8 s, 16 s e depois a cada 20 s.
 void cuidarDoCartao() {
-  static uint32_t ultima = 0;
-  if (!cartaoCaiu || momentoPreciso() || millis() - ultima < 4000) return;
-  ultima = millis();
+  static uint32_t ultima = 0, espera = 4000;
+  static bool devagar = false;
+  if (!cartaoCaiu || momentoPreciso() || trocando || millis() - ultima < espera) return;
   if (wav) wav.close();
   tocando = false;
   SD.end();
-  sdOk = SD.begin(SD_CS, spiSD, 20000000) || SD.begin(SD_CS, spiSD, 4000000);
+  sdOk = SD.begin(SD_CS, spiSD, devagar ? 4000000 : 20000000);
+  devagar = !devagar;
+  ultima = millis();
   Serial.printf("[SD] Religando o cartao: %s\n", sdOk ? "voltou" : "ainda nao");
-  if (!sdOk) return;
+  if (!sdOk) { espera = min<uint32_t>(espera * 2, 20000); return; }
+  espera = 4000;
   cartaoCaiu = false;
+
+  // voltou com o jogo no começo: troca o mapa de reserva pelo do cartão
+  int andadas = 0;
+  for (uint8_t i = 0; i < qtdSalas; i++) andadas += salas[i].visitada;
+  if (!mapaDoSd && area == 1 && andadas <= 1 && !lutando() && xpTotal == 0) {
+    musicaAtual = "";
+    recomecar();
+    return;
+  }
   const char* musica = musicaAtual;
   musicaAtual = "";
   tocarMusica(musica);
@@ -665,7 +679,6 @@ void tentarAndar() {
 #define TROCA_FIM3 3300
 #define TROCA_RITMO 340
 uint32_t trocaInicio = 0;
-bool trocando = false;
 uint16_t* telaAntiga = nullptr;
 
 void comecarTroca() {
@@ -1063,6 +1076,25 @@ void desenharStatus() {
 }
 
 // ----------------------------------------------------------------------------
+// Sem PSRAM o mapa e a música funcionam, mas as imagens não cabem: melhor parar e dizer
+void avisarMemoria() {
+#ifdef BOARD_HAS_PSRAM
+  const char* L[] = { "A placa nao achou a PSRAM", "A opcao da IDE esta certa.", "Tire e ponha o USB.", "Se continuar, me avise." };
+#else
+  const char* L[] = { "GRAVADO SEM PSRAM", "Na Arduino IDE, Ferramentas:", "PSRAM > OPI PSRAM", "e grave o amp.ino de novo" };
+#endif
+  grande.fillScreen(TFT_BLACK);
+  grande.setFont(&fonts::Font2);
+  for (uint8_t i = 0; i < 4; i++) {
+    grande.setTextColor(i ? TFT_WHITE : TFT_RED);
+    grande.drawString(L[i], 14, 100 + i * 26);
+  }
+  while (true) {
+    Serial.printf("[PSRAM] %s. %s %s %s\n", L[0], L[1], L[2], L[3]);
+    delay(3000);
+  }
+}
+
 void setup() {
   Serial.begin(115200);
   // espera a energia firmar antes de falar com as telas (na bateria elas não ligavam).
@@ -1079,14 +1111,7 @@ void setup() {
   quadro.setPsram(true); quadro.setColorDepth(16);
   bool quadroOk = quadro.createSprite(240, 320) != nullptr;
   Serial.printf("[PSRAM] %u bytes · quadro da tela %s\n", (unsigned)ESP.getPsramSize(), quadroOk ? "OK" : "FALHOU");
-  if (!quadroOk || ESP.getPsramSize() == 0) {
-    Serial.println("[PSRAM] Marque Ferramentas > PSRAM > OPI PSRAM e grave de novo");
-    grande.fillScreen(TFT_BLACK);
-    grande.setTextColor(TFT_RED);
-    grande.setFont(&fonts::Font2);
-    grande.drawString("LIGUE A OPI PSRAM", 20, 150);
-    delay(3000);
-  }
+  if (!quadroOk || ESP.getPsramSize() == 0) avisarMemoria();
 
   // regra do t10: o SD entra no SPI3 ANTES da tela 0.96"
   spiSD.begin(SD_SCK, SD_MISO, SD_MOSI, SD_CS);
@@ -1099,7 +1124,8 @@ void setup() {
     }
     SD.end();
   }
-  Serial.printf("[SD] %s\n", sdOk ? "OK" : "não montou");
+  cartaoCaiu = !sdOk;
+  Serial.printf("[SD] %s\n", sdOk ? "OK" : "não montou: encaixe o cartao, eu continuo tentando");
 
   pequena.init();
   pequena.setRotation(3);                 // deitada 160x80 (calibrado em 21/12)

@@ -23,26 +23,35 @@ void soltarImagem(Imagem& img) {
   img.h = 0;
 }
 
+// por que a última imagem não veio: o jogo escreve isto na tela
+char motivoDaImagem[44] = "";
+
 bool lerImagem(const char* caminho, Imagem& img) {
   File f = SD.open(caminho, FILE_READ);
-  if (!f) return false;
+  if (!f) {
+    snprintf(motivoDaImagem, sizeof(motivoDaImagem), "falta %s", caminho);
+    return false;
+  }
   uint8_t cab[8] = {0};
   f.read(cab, 8);
   uint16_t w = cab[4] | (cab[5] << 8), h = cab[6] | (cab[7] << 8);
   uint32_t bytes = (uint32_t)w * h * 2;
   if (memcmp(cab, "RSPR", 4) != 0 || w == 0 || w > 240 || h == 0 || h > 320 || f.size() != bytes + 8) {
     f.close();
+    snprintf(motivoDaImagem, sizeof(motivoDaImagem), "estragado %s", caminho);
     return false;
   }
   uint16_t* novo = (uint16_t*)ps_malloc(bytes);
   if (!novo) {
     f.close();
+    strlcpy(motivoDaImagem, "sem memoria PSRAM", sizeof(motivoDaImagem));
     return false;
   }
   bool ok = f.read((uint8_t*)novo, bytes) == bytes;
   f.close();
   if (!ok) {
     free(novo);
+    strlcpy(motivoDaImagem, "o cartao parou de ler", sizeof(motivoDaImagem));
     return false;
   }
   soltarImagem(img);

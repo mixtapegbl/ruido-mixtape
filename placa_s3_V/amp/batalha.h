@@ -305,7 +305,12 @@ void carregarImagensDaLuta() {
   snprintf(caminho, sizeof(caminho), "/sprites/%s.spr", luta.fase == FASE_DERROTA ? "britador" : luta.i->chave);
   bool b = lerImagem(caminho, monstro);
   luta.semImagem = !a || !b;
-  if (luta.semImagem) Serial.printf("[LUTA] Faltou imagem: fundo %s, %s %s\n", a ? "OK" : "NAO", caminho, b ? "OK" : "NAO");
+  if (!luta.semImagem) return;
+  if (!sdOk || !SD.exists("/sprites")) {          // o cartão não responde: tenta religar
+    cartaoCaiu = true;
+    strlcpy(motivoDaImagem, "encaixe o cartao SD", sizeof(motivoDaImagem));
+  }
+  Serial.printf("[LUTA] Sem imagem: %s\n", motivoDaImagem);
 }
 
 // ------------------------------------------------------------------ COMEÇO
@@ -1099,7 +1104,7 @@ void desenharLuta() {
     quadro.setFont(&fonts::Font2);
     quadro.setTextDatum(middle_center);
     quadro.setTextColor(TFT_RED);
-    quadro.drawString("sem imagem: confira o cartao", 120, 60);
+    quadro.drawString(motivoDaImagem, 120, 60);
   }
 
   if (luta.painelMudou) {
