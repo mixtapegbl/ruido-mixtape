@@ -639,8 +639,109 @@ void tentarAndar() {
   entrarNaSala(destino);
 }
 
+// --- TROCA DE MAPA: o mau contato do fio -------------------------------------------
+// 1. a tela de antes vai se corrompendo   2. o nome da área aparece no chiado
+// 3. o mapa novo surge torto e firma. O desenho do defeito muda no máximo 3 vezes
+// por segundo: piscar mais rápido que isso faz mal para quem tem epilepsia.
+#define TROCA_FIM1 1000
+#define TROCA_FIM2 2300
+#define TROCA_FIM3 3300
+#define TROCA_RITMO 340
+uint32_t trocaInicio = 0;
+bool trocando = false;
+uint16_t* telaAntiga = nullptr;
+
+void comecarTroca() {
+  static bool primeira = true;               // ao ligar não existe tela de antes
+  size_t bytes = 240UL * 320 * 2;
+  if (!telaAntiga) telaAntiga = (uint16_t*)ps_malloc(bytes);
+  if (telaAntiga) memcpy(telaAntiga, quadro.getBuffer(), bytes);
+  trocaInicio = millis() - (primeira || !telaAntiga ? TROCA_FIM1 : 0);
+  primeira = false;
+  trocando = true;
+  tocarEfeito(FX_DANO);
+}
+
+void pintarNomeDaArea() {
+  quadro.fillScreen(TFT_BLACK);
+  uint16_t* p = (uint16_t*)quadro.getBuffer();
+  for (int i = 0; i < 9000; i++) {            // chiado de TV fora do ar
+    uint32_t s = sortear();
+    uint16_t cinza = escurecer(0xBDF7, 5 + (s >> 20) % 18);
+    p[s % (240UL * 320)] = __builtin_bswap16(cinza);
+  }
+  char t[16];
+  snprintf(t, sizeof(t), "AREA %d", area);
+  quadro.fillRect(0, 118, 240, 84, TFT_BLACK);
+  quadro.setTextDatum(middle_center);
+  quadro.setFont(&fonts::Font4);
+  quadro.setTextSize(2);
+  quadro.setTextColor(COR_LARANJA);
+  quadro.drawString(t, 120, 146);
+  quadro.setTextSize(1);
+  quadro.setTextColor(TFT_WHITE);
+  quadro.drawString(nomeArea, 120, 184);
+}
+
+// a tela pequena e o LCD também perdem o contato
+void estragarTelaPequena() {
+  static const uint16_t CORES[] = { 0x07E0, 0xF81F, 0x001F, 0xFFE0, 0x0000, 0x8410 };
+  for (uint8_t i = 0; i < 9; i++) pequena.fillRect(random(-60, 60), random(0, 80), 160, random(1, 7), CORES[random(0, 6)]);
+}
+
+void lcdDaTroca(char* l1, char* l2) {
+  char certo1[17], certo2[17];
+  snprintf(certo1, sizeof(certo1), "     AREA %d     ", area);
+  snprintf(certo2, sizeof(certo2), "%-16.16s", nomeArea);
+  uint32_t passou = millis() - trocaInicio;
+  int certeza = passou < TROCA_FIM1 ? 0 : min((uint32_t)100, (passou - TROCA_FIM1) / 10);
+  const char LIXO[] = "#%&/?!<>=+*$@";
+  for (uint8_t i = 0; i < 16; i++) {
+    l1[i] = random(0, 100) < certeza ? certo1[i] : LIXO[random(0, 13)];
+    l2[i] = random(0, 100) < certeza ? certo2[i] : LIXO[random(0, 13)];
+  }
+  l1[16] = l2[16] = 0;
+}
+
+void desenharTroca() {
+  uint32_t passou = millis() - trocaInicio;
+  uint16_t* tela = (uint16_t*)quadro.getBuffer();
+  uint8_t forca;
+  if (passou < TROCA_FIM1) {
+    memcpy(tela, telaAntiga, 240UL * 320 * 2);
+    forca = 90 + passou * 165 / TROCA_FIM1;
+  } else if (passou < TROCA_FIM2) {
+    pintarNomeDaArea();
+    uint32_t meio = passou - TROCA_FIM1;      // firma no meio, para dar tempo de ler
+    forca = meio < 340 ? 200 : meio < 1020 ? 0 : 200;
+  } else if (passou < TROCA_FIM3) {
+    pintarMapa();
+    forca = 220 - (passou - TROCA_FIM2) * 200 / (TROCA_FIM3 - TROCA_FIM2);
+  } else {
+    trocando = false;
+    free(telaAntiga);
+    telaAntiga = nullptr;
+    desenharMapa();
+    pequena.fillScreen(TFT_BLACK);
+    desenharStatus();
+    enviarLcd();
+    return;
+  }
+  uint32_t padrao = passou / TROCA_RITMO;
+  if (forca) ruidoDoFio(tela, forca, padrao + trocaInicio, 320);
+  quadro.pushSprite(0, 0);
+
+  static uint32_t ultimo = 0;
+  if (padrao + trocaInicio != ultimo) {
+    ultimo = padrao + trocaInicio;
+    estragarTelaPequena();
+    enviarLcd();
+  }
+}
+
 // carrega a área e põe você na entrada dela
 void irParaArea(int qual) {
+  comecarTroca();
   area = qual;
   temChave = false;
   altarLimpou = false;
@@ -727,6 +828,7 @@ void montarLcd(char* l1, char* l2) {
   uint8_t dirs[4];
   uint8_t n = listarSaidas(dirs);
   if (lutando()) { lcdDaLuta(l1, l2); return; }
+  if (trocando) { lcdDaTroca(l1, l2); return; }
   if (fimDeJogo) { strcpy(l1, "FIM DO LADO A"); strcpy(l2, "OK: novo jogo"); return; }
   if (menuAberto) {
     if (menuOpcao < 3) snprintf(l1, 17, ">%-12s x%d", NOME_ITEM[menuOpcao], itens[menuOpcao]);
@@ -767,7 +869,7 @@ uint16_t corDoTipo(const Sala& s) {
 int px(int8_t x) { return 24 + x * 48; }
 int py(int8_t y) { return 24 + y * 48; }
 
-void desenharFinal() {
+void pintarFinal() {
   quadro.fillScreen(TFT_BLACK);
   quadro.setTextDatum(middle_center);
   quadro.setFont(&fonts::Font4);
@@ -783,11 +885,11 @@ void desenharFinal() {
   quadro.drawString("RUIDO - uma MIXTAPE de terror", 120, 220);
   quadro.setTextColor(0x8410);
   quadro.drawString("OK: comecar outra vez", 120, 260);
-  quadro.pushSprite(0, 0);
 }
 
-void desenharMapa() {
-  if (fimDeJogo) { desenharFinal(); return; }
+// só desenha na memória: quem chama decide quando mandar para a tela
+void pintarMapa() {
+  if (fimDeJogo) { pintarFinal(); return; }
   quadro.fillScreen(TFT_BLACK);
   quadro.fillRect(0, 0, 240, 240, COR_FUNDO);
   for (int i = 0; i <= 240; i += 48) {                     // grade discreta
@@ -880,6 +982,10 @@ void desenharMapa() {
   quadro.setTextColor(somOk ? TFT_GREEN : TFT_RED);
   quadro.drawString(somOk ? "SOM OK" : (tocando ? "SEM CAIXA" : "SEM WAV"), 232, 311);
 
+}
+
+void desenharMapa() {
+  pintarMapa();
   quadro.pushSprite(0, 0);
 }
 
@@ -977,8 +1083,6 @@ void setup() {
 
   bool ok = iniciarRadio();
   Serial.printf("[RADIO] ESP-NOW %s\n", ok ? "OK" : "FALHOU");
-  desenharMapa();
-  desenharStatus();
 }
 
 // Botão de toque: religa as duas telas do zero (para quando elas não ligam na bateria)
@@ -991,7 +1095,7 @@ void reiniciarTelas() {
   pequena.setBrightness(255);
   pequena.fillScreen(TFT_BLACK);
   luta.painelMudou = true;
-  if (!lutando()) desenharMapa();
+  if (!lutando() && !trocando) desenharMapa();
   desenharStatus();
 }
 
@@ -1016,6 +1120,7 @@ void lerBotaoToque() {
 // Faz o que o botão manda. Serve para o PEDAL e para o teclado do Monitor Serial.
 void usarBotao(uint8_t botao, uint8_t acao, int8_t giro) {
   bool ok = botao == B_OK || botao == B_ENC_SW;
+  if (trocando) return;                              // espera o contato firmar
   if (lutando()) { botaoDaLuta(botao, acao, giro); return; }
   if (fimDeJogo) { if (ok) recomecar(); return; }
   if (menuAberto) {
@@ -1082,9 +1187,9 @@ bool lerTeclado() {
     else if (c == 'm') usarBotao(B_MENU, CLIQUE, 0);
     else if (c == 'v') usarBotao(B_VOLTAR, CLIQUE, 0);
     else if (c == 'r') { if (lutando()) sairDaLuta(LUTA_FUGIU); usarBotao(B_VOLTAR, SEGUROU, 0); }
-    else if (c == 'l' && !lutando()) comecarLuta(COMUM_DA_AREA(area, random(0, 3)), area);
-    else if (c == 'c' && !lutando()) comecarLuta(CHEFE_DA_AREA(area), area);
-    else if (c == 'p' && !lutando()) irParaArea(area % QTD_AREAS + 1);
+    else if (c == 'l' && !lutando() && !trocando) comecarLuta(COMUM_DA_AREA(area, random(0, 3)), area);
+    else if (c == 'c' && !lutando() && !trocando) comecarLuta(CHEFE_DA_AREA(area), area);
+    else if (c == 'p' && !lutando() && !trocando) irParaArea(area % QTD_AREAS + 1);
     else {
       usou = false;
       if (c == 'i') mostrarInfo();
@@ -1173,6 +1278,11 @@ void loop() {
   if (lutando()) {
     desenharLuta();
     if (luta.statusMudou && !momentoPreciso()) { luta.statusMudou = false; desenharStatus(); }
+    return;
+  }
+
+  if (trocando) {
+    desenharTroca();
     return;
   }
 

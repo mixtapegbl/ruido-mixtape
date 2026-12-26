@@ -120,15 +120,15 @@ void desenharCena(uint16_t* tela, uint32_t ms, const Pose& p) {
 // O RUÍDO: imita por código o mau contato do fio da tela. A partir de uma linha,
 // os bits das cores escorregam, e o vermelho vira verde, o verde vira rosa...
 // Com o mesmo "padrao" o defeito fica igual; ele muda no máximo 6 vezes por segundo.
-void ruidoDoFio(uint16_t* tela, uint8_t forca, uint32_t padrao) {
+void ruidoDoFio(uint16_t* tela, uint8_t forca, uint32_t padrao, int altura = CENA_A) {
   uint32_t s = (padrao + 1) * 2654435761UL;
   s ^= s >> 15;
-  int linha = (s & 1023) * (CENA_A * (255 - forca) / 255) / 1024;
-  while (linha < CENA_A) {
+  int linha = (s & 1023) * (altura * (255 - forca) / 255) / 1024;
+  while (linha < altura) {
     s = s * 1664525UL + 1013904223UL;
     int bits = 1 + (s >> 9) % 15;
     int fim = linha + 14 + (s >> 17) % 80;
-    if (fim > CENA_A) fim = CENA_A;
+    if (fim > altura) fim = altura;
     uint16_t* p = tela + linha * CENA_L;
     int quantos = (fim - linha) * CENA_L;
     uint32_t atual = __builtin_bswap16(p[0]);
