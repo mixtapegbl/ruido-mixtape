@@ -715,7 +715,7 @@ NUNCA USAR: 6 a 11 (flash) · 1 e 3 (USB/Serial) · cuidado no boot: 0, 2, 12, 1
 ## 15. Arte e sprites
 ### 15.1 Formato
 - **Arquivo `.spr`** em `/sprites`: "RSPR", largura, altura e os pontos em RGB565 (rosa `F81F` = transparente). Lê do SD em 40 a 100 ms, sem decodificar.
-- **Tamanhos:** cena da luta 240x176 · monstros até 184x155 · chefes até 232x174.
+- **Tamanhos:** cena da luta 240x176 · monstros até 184x174 · chefes até 232x176.
 - **Quem gera:** `ferramentas/sprites/` (`monstros.py` e `fundos.py` desenham, `converter.py` transforma em `.spr`).
 - **Paleta fixa de 32 cores** para tudo combinar: tons de ferrugem, azul-petróleo, cinza industrial, vermelho sangue e o **laranja MIXTAPE `#FF9800`** como cor de destaque. O site **Lospec** tem paletas prontas de pixel art.
 - **Programas gratuitos:** LibreSprite (PC) ou Piskel (navegador). O Aseprite é pago, mas é o padrão da pixel art.
