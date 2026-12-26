@@ -1,6 +1,6 @@
 // ============================================================================
 // RUÍDO — uma MIXTAPE de terror
-// PEDAL · Placa E (controle) — botões, encoder, LCD, OLED, DHT11 e buzzer
+// PEDAL · Placa E (controle) — botões, encoder, LCD, OLED, DHT11, LDR e buzzer
 // Grave o AMP na Placa V.
 //
 // Na luta o OLED mostra o que o inimigo vai fazer, a barra do ataque e a hora da
@@ -14,6 +14,7 @@
 //   pedal.ino       botões, rádio e OLED
 //   lcd.h           o LCD 16x2 como telinha de pontos
 //   animacoes.h     as animações do LCD
+//   luz.h           os dois LDR (ligue segurando MENU para ensinar)
 // ============================================================================
 
 #include <WiFi.h>
@@ -33,7 +34,7 @@
 #define BTN_BAIXO   4
 #define BTN_OK      5
 #define BTN_VOLTAR  6
-#define PINO_DHT    7
+// DHT11: pino 7. Se os LDR foram ensinados (luz.h), ele passa para o 15
 #define ENC_A      10   // EC11: pino da ponta (lado de 3 pinos)
 #define ENC_B      11   // EC11: pino da outra ponta
 #define ENC_SW     12   // EC11: um dos 2 pinos do botão (o outro vai no GND)
@@ -47,6 +48,7 @@
 
 #include "../../comum/mensagem.h"   // Mensagem, MACs e canal do rádio
 #include "animacoes.h"
+#include "luz.h"
 
 const char* NOMES[] = { "MENU", "CIMA", "BAIXO", "OK", "VOLTAR", "ENC OK", "ENC GIRO" };
 
@@ -55,7 +57,7 @@ Lcd lcd;
 bool lcdOk = false;
 Adafruit_SSD1306 oled(128, 64, &Wire, -1);   // endereço 0x3C
 bool oledOk = false;
-DHT dht(PINO_DHT, DHT11);
+DHT* dht = nullptr;                         // o pino depende dos LDR: escolhido no setup
 
 // o que aparece no OLED
 char oledBotao[12] = "---";
@@ -303,7 +305,8 @@ void desenharOledDaLuta() {
     int d = 10 + (int)(falta * 50);
     if (agora) oled.fillRect(0, 14, 128, 50, SSD1306_WHITE);
     uint16_t cor = agora ? SSD1306_BLACK : SSD1306_WHITE;
-    textoNoMeio(agora ? "AGORA!" : "OK QUANDO FECHAR", 2, 1);
+    bool podeEsconder = ldrMao.ligado && cena.intencao == VAI_FORTE;
+    textoNoMeio(podeEsconder ? (maoTampando ? "ESCONDIDO..." : "TAMPE O SENSOR!") : agora ? "AGORA!" : "OK QUANDO FECHAR", 2, 1);
     oled.fillCircle(64, 39, 6, cor);
     oled.fillRect(64 - d - 4, 18, 4, 42, cor);
     oled.fillRect(64 + d, 18, 4, 42, cor);
@@ -337,7 +340,12 @@ void desenharOled() {
 
   oled.setTextSize(1);
   oled.setCursor(0, 45);
-  oled.printf("Encoder: %d", oledEncoder);
+  if (ldrQuarto.ligado || ldrMao.ligado) {
+    if (ldrQuarto.ligado) oled.printf("Luz %d%%%s  ", (int)ldrQuarto.luz, quartoEscuro ? " ESCURO" : "");
+    if (ldrMao.ligado) oled.print(maoTampando ? "TAMPADO" : "");
+  } else {
+    oled.printf("Encoder: %d", oledEncoder);
+  }
   oled.setCursor(0, 56);
   if (isnan(oledTemp)) oled.print("Clima: sem leitura");
   else oled.printf("Clima: %.1fC  %.0f%%", oledTemp, oledUmid);
@@ -381,11 +389,11 @@ void lerTextoDoAmp() {
   fimDaFita = m.botao == LCD_MORTE;
 }
 
-// parado no mapa: o coração bate e, com o Ruído alto, alguém sussurra
+// parado no mapa: o coração bate e, com o Ruído alto ou o quarto escuro, alguém sussurra
 void descansar(Quadro& q, uint32_t parado) {
   uint32_t volta = parado / 10000, ms = parado % 10000;
   if (ms < 3800) coracao(q, ms);
-  else if (lcdE.corrupcao >= 34 && ms >= 5600 && ms < 6950) sussurro(q, ms - 5600, volta * 3 + lcdE.area);
+  else if ((lcdE.corrupcao >= 34 || quartoEscuro) && ms >= 5600 && ms < 6950) sussurro(q, ms - 5600, volta * 3 + lcdE.area);
   else textos(q, lcdE.agora);
 }
 
@@ -454,7 +462,16 @@ void setup() {
   oledOk = oled.begin(SSD1306_SWITCHCAPVCC, 0x3C);
   Serial.printf("OLED: %s\n", oledOk ? "OK" : "não encontrado (confira SDA 8, SCL 9 e endereço 0x3C)");
   if (oledOk) { oled.clearDisplay(); oled.display(); }
-  dht.begin();
+
+  // LDR: MENU ao ligar ensina, VOLTAR ao ligar apaga
+  if (lcdOk && digitalRead(BTN_MENU) == LOW) ensinarLuz(lcd);
+  else if (lcdOk && digitalRead(BTN_VOLTAR) == LOW) apagarLuz(lcd);
+  while (digitalRead(BTN_MENU) == LOW || digitalRead(BTN_VOLTAR) == LOW) delay(10);
+  lerLuzGuardada();
+  uint8_t pinoDht = ldrQuarto.ligado ? PINO_DHT_NOVO : PINO_DHT_ANTIGO;
+  dht = new DHT(pinoDht, DHT11);
+  dht->begin();
+  Serial.printf("DHT11 no pino %d\n", pinoDht);
 
   mostrarMac();
   bip(1200, 80);
@@ -552,11 +569,26 @@ void loop() {
   if (agora - ultimoClima >= 5000 && !cenaDeMira()) {   // ler o DHT trava a placa por uns ms
     ultimoClima = agora;
     Mensagem m = {}; m.tipo = MSG_CLIMA;
-    m.temperatura = dht.readTemperature();
-    m.umidade     = dht.readHumidity();
+    m.temperatura = dht->readTemperature();
+    m.umidade     = dht->readHumidity();
     enviar(m);
     oledTemp = m.temperatura; oledUmid = m.umidade; oledMudou = true;
     Serial.printf("-> CLIMA %.1f C  %.0f %%\n", m.temperatura, m.umidade);
+  }
+
+  // --- LDR: o AMP sabe na hora que você tampou, e a cada segundo como está a luz ---
+  static uint32_t ultimaLuz = 0;
+  static uint8_t luzRepetir = 0;
+  if (cuidarDaLuz()) luzRepetir = 2;                 // duas vezes, se uma se perder
+  if ((ldrQuarto.ligado || ldrMao.ligado) && (luzRepetir || agora - ultimaLuz >= 1000)) {
+    ultimaLuz = agora;
+    if (luzRepetir) luzRepetir--;
+    Mensagem m = {};
+    m.tipo = MSG_LUZ;
+    m.giro = ldrQuarto.luz;
+    m.acao = (ldrQuarto.ligado ? LUZ_TEM_QUARTO : 0) | (ldrMao.ligado ? LUZ_TEM_MAO : 0) | (quartoEscuro ? LUZ_ESCURO : 0) | (maoTampando ? LUZ_TAMPADO : 0);
+    enviar(m, 5);
+    oledMudou = true;
   }
 
   // --- LCD: recebe o texto e desenha o próximo quadro ---

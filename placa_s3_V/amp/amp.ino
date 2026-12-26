@@ -613,6 +613,7 @@ void entrarNaSala(int8_t id) {
   saidaEscolhida = 0;
   menuAberto = false;
   strlcpy(evento, s.texto, sizeof(evento));
+  if (primeira && temLuz(LUZ_ESCURO)) mudarCorrupcao(CORRUPCAO_SALA_ESCURA);
 
   if (s.inimigo >= 0 && !s.resolvida) {
     Serial.printf("[SALA %d] %s | LUTA\n", id, s.nome);
@@ -996,7 +997,8 @@ void pintarMapa() {
   quadro.drawString(linha, 8, 292);
   quadro.setTextDatum(top_right);
   quadro.setTextColor(0x632C);
-  quadro.drawString(mapaDoSd ? "mapa: SD" : "mapa: embutido", 232, 246);
+  if (temLuz(LUZ_ESCURO)) { quadro.setTextColor(0xB45F); quadro.drawString("ESCURO: XP +25%", 232, 246); }
+  else quadro.drawString(mapaDoSd ? "mapa: SD" : "mapa: embutido", 232, 246);
   if (temChave && !menuAberto) { quadro.setTextColor(TFT_YELLOW); quadro.drawString("chave", 232, 292); }
 
   // linha do PEDAL: mostra na tela se os botões estão chegando
@@ -1254,6 +1256,15 @@ void loop() {
       ultimoGolpe = m.contador;
       botoesRecebidos++;
       golpeDoPedal((uint32_t)m.umidade, m.temperatura);
+      continue;
+    }
+    if (m.tipo == MSG_LUZ) {
+      if ((m.acao ^ marcasLuz) & LUZ_ESCURO) {
+        mudou = true;
+        Serial.printf("[LUZ] Quarto %s (%d%%)\n", m.acao & LUZ_ESCURO ? "escuro" : "claro", m.giro);
+      }
+      marcasLuz = m.acao;
+      luzQuando = millis();
       continue;
     }
     if (m.tipo != MSG_BOTAO || m.botao > B_ENC_GIRO) continue;

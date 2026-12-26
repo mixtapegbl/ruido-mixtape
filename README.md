@@ -4,13 +4,13 @@ RPG de exploração de salas e batalhas por turnos que roda em **três placas**:
 
 | Placa | Pasta | Papel |
 |---|---|---|
-| **PEDAL** (ESP32-S3, Placa E) | `placa_s3_E/` | O controle: 5 botões, encoder EC11, LCD 16x2, OLED, buzzer, LED RGB, DHT11 |
+| **PEDAL** (ESP32-S3, Placa E) | `placa_s3_E/` | O controle: 5 botões, encoder EC11, LCD 16x2, OLED, buzzer, LED RGB, DHT11, 2 LDR |
 | **AMP** (ESP32-S3, Placa V) | `placa_s3_V/` | O console: roda o jogo, telas 2.0" e 0.96", cartão SD, RTC |
 | **CAIXA** (ESP32 DevKit V1) | `placa_devkit/` | Áudio 8 bits e rede (portal de Wi-Fi, hora, site) |
 
 PEDAL e AMP conversam por **ESP-NOW** (o "idioma" fica em `comum/mensagem.h`).
 AMP e CAIXA conversam por **fio (UART)**.
-O mundo do jogo reage à sala real: hora (RTC), temperatura e umidade (DHT11).
+O mundo do jogo reage à sala real: hora (RTC), temperatura e umidade (DHT11), luz do quarto e a sua mão (LDR).
 
 ## Estrutura
 ```

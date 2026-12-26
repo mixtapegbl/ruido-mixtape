@@ -392,6 +392,10 @@ Vozes ao norte..
 ## 10. Mundo real dentro do jogo
 - **RTC DS1302:** dia/noite seguindo a hora real (variantes noturnas das 22h às 6h) e data/hora em cada save.
 - **DHT11:** temperatura e umidade da sala viram o clima do jogo.
+- **LDR 1 (luz do quarto):** jogar no escuro dá **+25% de XP** (tem que ficar escuro a luta toda), mas cada sala nova sobe 2 de Corrupção, errar a defesa sobe 5 em vez de 3, e os sussurros aparecem mais.
+- **LDR 2 (sua mão):** no golpe forte, tampar o sensor é se esconder: leva só 35% do dano e sobe 2 de Corrupção. Vale por 4 s e no golpe comum não ajuda. Com o quarto escuro não funciona: já tem sombra demais.
+- **Pinos do PEDAL:** LDR 1 no 7, LDR 2 no 3, e o DHT11 passa para o 15. Só o 1 ao 10 medem com o rádio ligado.
+- **Ensinar:** ligar o PEDAL segurando MENU (VOLTAR apaga). Sem ensinar, nada muda e o DHT11 continua no 7. Os limites são relativos à luz do quarto de cada um: escuro abaixo de 25%, claro de novo acima de 40%.
 
 ### 10.1 Faixas de clima
 Faixas largas, porque o DHT11 tem erro de ~±2 °C e ~±5% de umidade. Para trocar de faixa, a média precisa passar **2 unidades além** do limite (histerese); assim o clima não fica ligando e desligando.

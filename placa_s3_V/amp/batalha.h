@@ -158,6 +158,8 @@ struct Luta {
   uint16_t ida = 900;             // ms para a barra atravessar uma vez
   uint16_t alvo = 1200;           // ms até o golpe dele chegar
   uint8_t acertoDefesa = 0;       // 0 errou, 1 boa, 2 perfeita
+  bool escondeu = false;          // tampou o LDR da mão no golpe forte
+  bool noEscuro = false;          // a luta começou com o quarto escuro
   int numero = 0;                 // dano que aparece voando
   bool critico = false;
   int ultimoDano = 0;             // o Fungo-Eco repete
@@ -182,6 +184,17 @@ bool lutando() { return luta.fase != FASE_NENHUMA; }
 bool momentoPreciso() { return luta.fase == FASE_BARRA || luta.fase == FASE_DEFESA; }
 
 int areaDaLuta = 1;
+
+// ------------------------------------------------------------------ A LUZ DO QUARTO (LDR do PEDAL)
+// Sem os LDR ensinados tudo aqui fica desligado e o jogo é o mesmo.
+uint8_t marcasLuz = 0;                 // MarcaLuz, no mensagem.h
+uint32_t luzQuando = 0;
+bool temLuz(uint8_t marca) { return luzQuando && millis() - luzQuando < 5000 && (marcasLuz & marca); }
+
+#define XP_NO_ESCURO 1.25f             // jogar no escuro: +25% de XP...
+#define CORRUPCAO_SALA_ESCURA 2        // ...e o Ruído entra mais fácil
+#define CORTE_ESCONDIDO 0.35f          // tampou o sensor no golpe forte: leva só 35%
+#define CORRUPCAO_ESCONDIDO 2          // mas no escuro alguém te achou
 
 // Cada vez que você morre para um chefe, a fita gasta e ele volta mais fraco.
 // Assim ninguém fica preso para sempre no mesmo lugar.
@@ -301,6 +314,7 @@ void comecarLuta(uint8_t qual, int area) {
   areaDaLuta = area;
   luta.i = &INIMIGOS[qual];
   luta.chefe = qual % 4 == 3;
+  luta.noEscuro = temLuz(LUZ_ESCURO);
   const BaseDaArea& b = BASES[area - 1];
   float forca = luta.chefe ? 1.0f - 0.07f * desgaste : 1.0f;
   luta.vidaMax = lroundf(b.vida * luta.i->vida * forca);
@@ -341,8 +355,9 @@ void vezDoInimigo() {
 void comecarDefesa() {
   luta.alvo = random(1000, 1650);
   if (luta.chefe) luta.alvo = luta.alvo * 85 / 100;
-  strlcpy(luta.texto, luta.muralha ? "A muralha segura!" : "OK quando fechar!", sizeof(luta.texto));
-  strlcpy(luta.lcd, "OK na hora certa", sizeof(luta.lcd));
+  bool podeEsconder = luta.intencao == VAI_FORTE && !luta.muralha && temLuz(LUZ_TEM_MAO);
+  strlcpy(luta.texto, luta.muralha ? "A muralha segura!" : podeEsconder ? "Tampe o sensor!" : "OK quando fechar!", sizeof(luta.texto));
+  strlcpy(luta.lcd, podeEsconder ? "Se esconda!" : "OK na hora certa", sizeof(luta.lcd));
   irPara(FASE_DEFESA);
 }
 
@@ -411,15 +426,21 @@ void resolverDefesa(float ms) {
   }
   // Britador: defesa perfeita corta 70%
   float corte = luta.acertoDefesa == 2 ? 0.30f : luta.acertoDefesa == 1 ? 0.75f : 1.0f;
+  luta.escondeu = luta.intencao == VAI_FORTE && luta.acertoDefesa < 2 && temLuz(LUZ_TAMPADO);
+  if (luta.escondeu) {
+    corte = CORTE_ESCONDIDO;
+    luta.acertoDefesa = 1;
+  }
   int dano = calcularDano(atk, poder, defesa, 1.0f, corte);
   vida = max(0, vida - dano);
   luta.numero = dano;
   luta.critico = luta.acertoDefesa == 0;
 
   const char* COMO[] = { "ERROU a defesa", "Boa defesa!", "DEFESA PERFEITA!" };
-  strlcpy(luta.texto, COMO[luta.acertoDefesa], sizeof(luta.texto));
+  strlcpy(luta.texto, luta.escondeu ? "Voce se escondeu" : COMO[luta.acertoDefesa], sizeof(luta.texto));
+  if (luta.escondeu) mudarCorrupcao(CORRUPCAO_ESCONDIDO);
   if (luta.acertoDefesa == 0) {
-    mudarCorrupcao(3);
+    mudarCorrupcao(temLuz(LUZ_ESCURO) ? 5 : 3);
     chiar(min(255, 120 + dano * 6), 320);
     tocarEfeito(FX_DANO);
   } else {
@@ -428,7 +449,7 @@ void resolverDefesa(float ms) {
   // defesa perfeita também evita o truque
   if (luta.intencao == VAI_TRUQUE && luta.acertoDefesa < 2) efeitoDoTruque(truque, dano);
   snprintf(luta.lcd, sizeof(luta.lcd), "-%d  vida %d", dano, vida);
-  animarLcd(LCD_APANHA, luta.acertoDefesa);
+  animarLcd(LCD_APANHA, luta.escondeu ? 3 : luta.acertoDefesa);
   irPara(FASE_APANHA);
 }
 
@@ -578,6 +599,7 @@ bool usarItem(uint8_t n, char* texto, size_t tam) {
 void vencer() {
   const BaseDaArea& b = BASES[areaDaLuta - 1];
   luta.ganhouXp = b.xp * (luta.chefe ? 10 : 1);
+  if (luta.noEscuro && temLuz(LUZ_ESCURO)) luta.ganhouXp *= XP_NO_ESCURO;    // tem que ficar escuro do começo ao fim
   luta.ganhouSucata = b.sucata * (luta.chefe ? 10 : 1);
   luta.nivelAntes = nivel;
   xpTotal += luta.ganhouXp;

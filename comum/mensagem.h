@@ -22,7 +22,8 @@ enum TipoMsg : uint8_t {
   MSG_LCD   = 3,   // AMP -> PEDAL: as duas linhas do LCD 16x2
   MSG_CLIMA = 4,   // PEDAL -> AMP: temperatura e umidade do DHT11
   MSG_BATALHA = 5, // AMP -> PEDAL: o que o OLED mostra durante a luta
-  MSG_GOLPE = 6    // PEDAL -> AMP: apertou OK na barra ou na defesa, com o tempo exato
+  MSG_GOLPE = 6,   // PEDAL -> AMP: apertou OK na barra ou na defesa, com o tempo exato
+  MSG_LUZ = 7      // PEDAL -> AMP: os dois LDR (só existe se eles foram ensinados)
 };
 
 enum Botao : uint8_t { B_MENU, B_CIMA, B_BAIXO, B_OK, B_VOLTAR, B_ENC_SW, B_ENC_GIRO };
@@ -49,6 +50,10 @@ typedef struct __attribute__((packed)) {
 // MSG_GOLPE:   botao = cena · temperatura = ms desde o começo dela · umidade = número da cena
 enum CenaOled : uint8_t { OLED_NORMAL, OLED_INTENCAO, OLED_BARRA, OLED_DEFESA, OLED_TEXTO };
 enum Intencao : uint8_t { VAI_ATACAR, VAI_FORTE, VAI_GUARDAR, VAI_TRUQUE };
+
+// --- A luz do quarto e a mão ---------------------------------------------------
+// MSG_LUZ: giro = luz do quarto em % · acao = soma das marcas abaixo
+enum MarcaLuz : uint8_t { LUZ_TEM_QUARTO = 1, LUZ_TEM_MAO = 2, LUZ_ESCURO = 4, LUZ_TAMPADO = 8 };
 
 // --- O LCD também se anima -----------------------------------------------------
 // MSG_LCD: linha1 e linha2 = o texto que fica no final (códigos 1 a 8 são ícones do lcd.h)

@@ -371,7 +371,7 @@ void sangue(Quadro& q, float f, int quantos) {
   }
 }
 
-// valor: 0 errou a defesa, 1 boa, 2 perfeita
+// valor: 0 errou a defesa, 1 boa, 2 perfeita, 3 se escondeu (tampou o LDR)
 void animApanha(Quadro& q, uint32_t ms) {
   textos(q, lcdE.agora);
   if (lcdE.valor == 2) {                             // o escudo empurra o golpe para fora
@@ -384,6 +384,17 @@ void animApanha(Quadro& q, uint32_t ms) {
           q.ponto(48 + s * (4 + f * 48 - curva - k), y);
           q.ponto(48 + s * (4 + f * 48 - curva + 2), y, false);
         }
+    return;
+  }
+  if (lcdE.valor == 3) {                             // o escuro fecha, a garra passa e ele abre de novo
+    float fecha = trecho(ms, 0, 160) - trecho(ms, 620, 900);
+    int meia = fecha * 48;
+    q.caixa(0, 0, meia, TELA_A, false);
+    q.caixa(TELA_L - meia, 0, meia, TELA_A, false);
+    for (int i = 0; i < 3; i++) {
+      float f = trecho(ms, 220 + i * 50, 480 + i * 50), some = trecho(ms, 380 + i * 50, 620 + i * 50);
+      if (f > 0 && some < 1) q.risco(90 - some * 84, 2 + i * 6 + some * 3, 90 - f * 84, 2 + i * 6 + f * 3);
+    }
     return;
   }
   bool errou = lcdE.valor == 0;
