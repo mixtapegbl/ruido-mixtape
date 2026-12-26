@@ -19,7 +19,11 @@
 //   (volume do amplificador no MÍNIMO antes de começar)
 //
 // Monitor Serial da CAIXA (115200):  + / - volume da música   m moeda (teste local)   i situação
-// LED RGB: azul enchendo a memória · verde tocando · vermelho quando falha
+// LED RGB:
+//   verde      tudo certo, sem música agora
+//   azul ciano tocando
+//   amarelo    o AMP pediu música, mas o som ainda não chegou (piscadinha no começo é normal)
+//   vermelho   piscou: o som picotou · fixo: a CAIXA não conseguiu iniciar o som
 //
 // Arduino IDE: placa "ESP32 Dev Module" · Monitor Serial 115200
 // ============================================================================
@@ -120,6 +124,8 @@ volatile uint32_t falhas = 0;
 uint32_t pedacosOk = 0, quadrosRuins = 0, transbordos = 0, pedidosPerdidos = 0;
 int pedidosEmAberto = 0;
 uint32_t ultimoPedacoMs = 0;
+
+bool pronta = false;                            // memória e saída de som iniciadas
 
 void led(bool r, bool g, bool b) { digitalWrite(LED_R, !r); digitalWrite(LED_G, !g); digitalWrite(LED_B, !b); }   // ânodo comum: LOW acende
 
@@ -301,21 +307,24 @@ void setup() {
   Serial.println("Volume do amplificador no MINIMO!");
 
   memoria = xStreamBufferCreate(TAM_MEMORIA, 1);
-  if (!memoria) { Serial.println("ERRO: sem memória para o som"); return; }
+  if (!memoria) { Serial.println("ERRO: sem memória para o som"); led(1, 0, 0); return; }
 
   i2s.setPins(I2S_BCLK, I2S_WSEL, I2S_DIN);
   bool ok = i2s.begin(I2S_MODE_STD, 22050, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO);
   Serial.printf("UDA1334A (BCLK %d, WSEL %d, DIN %d): %s\n", I2S_BCLK, I2S_WSEL, I2S_DIN, ok ? "OK" : "FALHOU");
+  if (!ok) { led(1, 0, 0); return; }
 
   Serial2.setRxBufferSize(8192);
   Serial2.begin(UART_BAUD, SERIAL_8N1, UART_RX, UART_TX);
   Serial.printf("UART2: RX2 %d <- TX 39 do AMP | TX2 %d -> RX 40 do AMP | %d baud\n", UART_RX, UART_TX, UART_BAUD);
 
   xTaskCreatePinnedToCore(tarefaAudio, "audio", 4096, nullptr, 5, nullptr, 1);
+  pronta = true;
   Serial.println("Esperando o AMP... (no AMP: 3 = musica, m = moeda por cima)");
 }
 
 void loop() {
+  if (!pronta) return;                              // fica no vermelho fixo
   lerFio();
   pedirPedacos();
 
@@ -332,9 +341,17 @@ void loop() {
   static uint32_t vermelhoAte = 0;                  // segura o vermelho 200 ms para dar para ver
   if (falhas != falhasAntes) { falhasAntes = falhas; vermelhoAte = millis() + 200; }
   if ((int32_t)(vermelhoAte - millis()) > 0) led(1, 0, 0);
-  else if (estado == ENCHENDO) led(0, 0, 1);
-  else if (estado == TOCANDO || estado == ACABANDO) led(0, 1, 0);
-  else led(0, 0, 0);
+  else if (estado == ENCHENDO) led(1, 1, 0);
+  else if (estado == TOCANDO || estado == ACABANDO) led(0, 1, 1);
+  else led(0, 1, 0);
+
+  // o AMP pediu música, mas o som não chega: quase sempre é o fio de volta
+  static uint32_t enchendoDesde = 0;
+  if (estado != ENCHENDO) enchendoDesde = millis();
+  else if (millis() - enchendoDesde > 4000) {
+    enchendoDesde = millis();
+    Serial.println("> O AMP pediu musica, mas o som nao chega. Confira o fio CAIXA 17 -> AMP 40.");
+  }
 
   static uint32_t ultimo = 0;
   if ((estado == TOCANDO || estado == ENCHENDO) && millis() - ultimo >= 2000) { ultimo = millis(); situacao(); }
