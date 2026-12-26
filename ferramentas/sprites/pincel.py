@@ -23,12 +23,17 @@ RAMPAS = {
     "osso": ["#0c0906", "#2c2418", "#5e5038", "#948260", "#c6b48c", "#f2e6c4"],
     "pano": ["#04090b", "#0c1c21", "#19363d", "#2c565c", "#4f807f", "#8fb5ab"],
     "couro": ["#070302", "#1c0e08", "#3c2214", "#623c24", "#8e623e", "#c69a6c"],
+    "tecido": ["#030203", "#0d0b10", "#1d1a22", "#322d39", "#524b5a", "#8a8292"],
+    "vinho": ["#060103", "#1f050c", "#470d18", "#741a26", "#a33a3e", "#d98a7e"],
+    "espectro": ["#03080a", "#0c1f24", "#1f424a", "#437880", "#7fb5b4", "#d8f4e8"],
+    "bronze": ["#070402", "#231708", "#4c3714", "#7d6126", "#b39a4c", "#eee0a0"],
+    "plastico": ["#040405", "#121216", "#26262c", "#42424a", "#6e6e76", "#b8b8bc"],
     "laranja": ["#140500", "#4a1a00", "#934000", "#d97200", "#ff9c14", "#ffdc8c"],
 }
 
 # quanto cada material aceita de "caroço": pano e metal são mais lisos que pele doente
 RUGOSO = {"pano": 0.34, "couro": 0.42, "ferro": 0.34, "ferrugem": 0.5, "laranja": 0.5, "pele": 0.62, "morta": 0.7, "osso": 0.7,
-          "lodo": 0.72, "podre": 0.7, "cobre": 0.65, "rato": 0.75, "gengiva": 0.8}
+          "lodo": 0.72, "podre": 0.7, "cobre": 0.65, "rato": 0.75, "gengiva": 0.8, "tecido": 0.34, "vinho": 0.34, "espectro": 0.6, "bronze": 0.4, "plastico": 0.22}
 
 
 def cor(h):

@@ -18,7 +18,7 @@
 |---|---|---|
 | `som/fabrica.wav` (Área 1, exploração) | trilha original do projeto, gerada por `ferramentas/audio/compor_fabrica.py` | própria (MIXTAPE) |
 | `som/chefe.wav` (Área 1, chefe) | trilha original do projeto, gerada por `ferramentas/audio/compor_fabrica.py` | própria (MIXTAPE) |
-| `sprites/*.spr` (6 monstros, 2 chefes, o Britador e 2 fundos) | arte original do projeto, gerada por `ferramentas/sprites/` | própria (MIXTAPE) |
+| `sprites/*.spr` (15 monstros, 5 chefes, o Britador e 5 fundos) | arte original do projeto, gerada por `ferramentas/sprites/` | própria (MIXTAPE) |
 
 Ainda nenhum material de terceiros no jogo.
 Ao usar um pacote (itch.io, OpenGameArt, Kenney...), anote aqui: nome, autor, link e licença (CC0, CC-BY...).
