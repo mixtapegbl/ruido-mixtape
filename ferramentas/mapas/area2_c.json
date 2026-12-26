@@ -1,0 +1,138 @@
+{
+  "area": 2,
+  "nome": "Esgoto",
+  "inicio": 0,
+  "salas": [
+    {
+      "id": 0,
+      "x": 0,
+      "y": 4,
+      "tipo": "inicio",
+      "nome": "Escada molhada",
+      "texto": "Cheiro ruim",
+      "saidas": {
+        "n": 1,
+        "l": 2
+      }
+    },
+    {
+      "id": 1,
+      "x": 0,
+      "y": 3,
+      "tipo": "vazio",
+      "nome": "Duto sem fim",
+      "texto": "Agua escura",
+      "saidas": {
+        "s": 0,
+        "l": 4
+      }
+    },
+    {
+      "id": 2,
+      "x": 1,
+      "y": 4,
+      "tipo": "bau",
+      "nome": "Mala boiando",
+      "texto": "Cheia de lama",
+      "saidas": {
+        "l": 3,
+        "o": 0
+      }
+    },
+    {
+      "id": 3,
+      "x": 2,
+      "y": 4,
+      "tipo": "inimigo",
+      "nome": "Ninho de limo",
+      "texto": "Bolhas subindo",
+      "saidas": {
+        "n": 7,
+        "l": 5,
+        "o": 2
+      }
+    },
+    {
+      "id": 4,
+      "x": 1,
+      "y": 3,
+      "tipo": "vazio",
+      "nome": "Ponte de tabuas",
+      "texto": "Eco de passos",
+      "saidas": {
+        "n": 6,
+        "o": 1
+      }
+    },
+    {
+      "id": 5,
+      "x": 3,
+      "y": 4,
+      "tipo": "porta",
+      "nome": "Registro travado",
+      "texto": "Grade fechada",
+      "saidas": {
+        "l": 8,
+        "o": 3
+      },
+      "tranca": true
+    },
+    {
+      "id": 6,
+      "x": 1,
+      "y": 2,
+      "tipo": "altar",
+      "nome": "Altar de canos",
+      "texto": "Agua limpa",
+      "saidas": {
+        "s": 4
+      }
+    },
+    {
+      "id": 7,
+      "x": 2,
+      "y": 3,
+      "tipo": "vazio",
+      "nome": "Cano principal",
+      "texto": "Algo boiou",
+      "saidas": {
+        "n": 9,
+        "s": 3,
+        "l": 10
+      }
+    },
+    {
+      "id": 8,
+      "x": 4,
+      "y": 4,
+      "tipo": "chefe",
+      "nome": "Poco central",
+      "texto": "Ela tem fome",
+      "saidas": {
+        "o": 5
+      }
+    },
+    {
+      "id": 9,
+      "x": 2,
+      "y": 2,
+      "tipo": "chave",
+      "nome": "Caixa de registros",
+      "texto": "Chave com limo",
+      "saidas": {
+        "s": 7
+      }
+    },
+    {
+      "id": 10,
+      "x": 3,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Canal escuro",
+      "texto": "A agua se mexe",
+      "saidas": {
+        "o": 7
+      }
+    }
+  ]
+}

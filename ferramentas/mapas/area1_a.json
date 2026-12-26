@@ -1,0 +1,162 @@
+{
+  "area": 1,
+  "nome": "Fabrica",
+  "inicio": 0,
+  "salas": [
+    {
+      "id": 0,
+      "x": 2,
+      "y": 4,
+      "tipo": "inicio",
+      "nome": "Doca de entrada",
+      "texto": "Sirene distante",
+      "saidas": {
+        "n": 3,
+        "l": 1,
+        "o": 2
+      }
+    },
+    {
+      "id": 1,
+      "x": 3,
+      "y": 4,
+      "tipo": "vazio",
+      "nome": "Sala das caldeiras",
+      "texto": "Ratos correndo",
+      "saidas": {
+        "l": 4,
+        "o": 0
+      }
+    },
+    {
+      "id": 2,
+      "x": 1,
+      "y": 4,
+      "tipo": "altar",
+      "nome": "Mesa de oferendas",
+      "texto": "Velas acesas",
+      "saidas": {
+        "l": 0,
+        "o": 6
+      }
+    },
+    {
+      "id": 3,
+      "x": 2,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Camara fria",
+      "texto": "Metal rangendo",
+      "saidas": {
+        "s": 0,
+        "l": 5,
+        "o": 7
+      }
+    },
+    {
+      "id": 4,
+      "x": 4,
+      "y": 4,
+      "tipo": "bau",
+      "nome": "Cofre do gerente",
+      "texto": "Tampa amassada",
+      "saidas": {
+        "n": 10,
+        "o": 1
+      }
+    },
+    {
+      "id": 5,
+      "x": 3,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Prensa hidraulica",
+      "texto": "Passos pesados",
+      "saidas": {
+        "o": 3
+      }
+    },
+    {
+      "id": 6,
+      "x": 0,
+      "y": 4,
+      "tipo": "vazio",
+      "nome": "Deposito de sucata",
+      "texto": "Silencio pesado",
+      "saidas": {
+        "l": 2
+      }
+    },
+    {
+      "id": 7,
+      "x": 1,
+      "y": 3,
+      "tipo": "bau",
+      "nome": "Armario do turno",
+      "texto": "Tampa amassada",
+      "saidas": {
+        "n": 9,
+        "l": 3,
+        "o": 8
+      }
+    },
+    {
+      "id": 8,
+      "x": 0,
+      "y": 3,
+      "tipo": "chave",
+      "nome": "Sala do encarregado",
+      "texto": "Chave oxidada",
+      "saidas": {
+        "l": 7
+      }
+    },
+    {
+      "id": 9,
+      "x": 1,
+      "y": 2,
+      "tipo": "vazio",
+      "nome": "Almoxarifado",
+      "texto": "Silencio pesado",
+      "saidas": {
+        "n": 11,
+        "s": 7
+      }
+    },
+    {
+      "id": 10,
+      "x": 4,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Area de solda",
+      "texto": "Metal rangendo",
+      "saidas": {
+        "s": 4
+      }
+    },
+    {
+      "id": 11,
+      "x": 1,
+      "y": 1,
+      "tipo": "porta",
+      "nome": "Grade de seguranca",
+      "texto": "Trava pesada",
+      "saidas": {
+        "n": 12,
+        "s": 9
+      },
+      "tranca": true
+    },
+    {
+      "id": 12,
+      "x": 1,
+      "y": 0,
+      "tipo": "chefe",
+      "nome": "Alto-forno",
+      "texto": "Motor ronca",
+      "saidas": {
+        "s": 11
+      }
+    }
+  ]
+}

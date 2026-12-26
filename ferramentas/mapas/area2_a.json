@@ -1,0 +1,162 @@
+{
+  "area": 2,
+  "nome": "Esgoto",
+  "inicio": 0,
+  "salas": [
+    {
+      "id": 0,
+      "x": 2,
+      "y": 4,
+      "tipo": "inicio",
+      "nome": "Boca de lobo",
+      "texto": "Agua no joelho",
+      "saidas": {
+        "n": 1,
+        "l": 3
+      }
+    },
+    {
+      "id": 1,
+      "x": 2,
+      "y": 3,
+      "tipo": "altar",
+      "nome": "Fonte limpa",
+      "texto": "Silencio bom",
+      "saidas": {
+        "n": 2,
+        "s": 0,
+        "o": 6
+      }
+    },
+    {
+      "id": 2,
+      "x": 2,
+      "y": 2,
+      "tipo": "inimigo",
+      "nome": "Tanque de decantacao",
+      "texto": "Dentes no escuro",
+      "saidas": {
+        "s": 1,
+        "o": 4
+      }
+    },
+    {
+      "id": 3,
+      "x": 3,
+      "y": 4,
+      "tipo": "vazio",
+      "nome": "Duto sem fim",
+      "texto": "Pingo sem fim",
+      "saidas": {
+        "n": 7,
+        "o": 0
+      }
+    },
+    {
+      "id": 4,
+      "x": 1,
+      "y": 2,
+      "tipo": "bau",
+      "nome": "Mala boiando",
+      "texto": "Cheia de lama",
+      "saidas": {
+        "n": 10,
+        "l": 2,
+        "o": 5
+      }
+    },
+    {
+      "id": 5,
+      "x": 0,
+      "y": 2,
+      "tipo": "chave",
+      "nome": "Caixa de registros",
+      "texto": "Chave no prego",
+      "saidas": {
+        "l": 4
+      }
+    },
+    {
+      "id": 6,
+      "x": 1,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Toca do cobre",
+      "texto": "Bolhas subindo",
+      "saidas": {
+        "l": 1
+      }
+    },
+    {
+      "id": 7,
+      "x": 3,
+      "y": 3,
+      "tipo": "vazio",
+      "nome": "Poco raso",
+      "texto": "Vento gelado",
+      "saidas": {
+        "n": 9,
+        "s": 3,
+        "l": 8
+      }
+    },
+    {
+      "id": 8,
+      "x": 4,
+      "y": 3,
+      "tipo": "altar",
+      "nome": "Altar de canos",
+      "texto": "Velas acesas",
+      "saidas": {
+        "s": 11,
+        "o": 7
+      }
+    },
+    {
+      "id": 9,
+      "x": 3,
+      "y": 2,
+      "tipo": "vazio",
+      "nome": "Tunel alagado",
+      "texto": "Vento gelado",
+      "saidas": {
+        "s": 7
+      }
+    },
+    {
+      "id": 10,
+      "x": 1,
+      "y": 1,
+      "tipo": "porta",
+      "nome": "Comporta",
+      "texto": "Comporta baixa",
+      "saidas": {
+        "s": 4,
+        "o": 12
+      },
+      "tranca": true
+    },
+    {
+      "id": 11,
+      "x": 4,
+      "y": 4,
+      "tipo": "vazio",
+      "nome": "Curva do rato",
+      "texto": "Limo no pe",
+      "saidas": {
+        "n": 8
+      }
+    },
+    {
+      "id": 12,
+      "x": 0,
+      "y": 1,
+      "tipo": "chefe",
+      "nome": "Garganta do cano",
+      "texto": "Ela tem fome",
+      "saidas": {
+        "l": 10
+      }
+    }
+  ]
+}

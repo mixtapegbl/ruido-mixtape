@@ -1,0 +1,150 @@
+{
+  "area": 1,
+  "nome": "Fabrica",
+  "inicio": 0,
+  "salas": [
+    {
+      "id": 0,
+      "x": 4,
+      "y": 4,
+      "tipo": "inicio",
+      "nome": "Linha de montagem",
+      "texto": "Luz piscando",
+      "saidas": {
+        "o": 1
+      }
+    },
+    {
+      "id": 1,
+      "x": 3,
+      "y": 4,
+      "tipo": "inimigo",
+      "nome": "Area de solda",
+      "texto": "Respiracao rouca",
+      "saidas": {
+        "n": 2,
+        "l": 0
+      }
+    },
+    {
+      "id": 2,
+      "x": 3,
+      "y": 3,
+      "tipo": "altar",
+      "nome": "Santuario de pecas",
+      "texto": "Velas acesas",
+      "saidas": {
+        "n": 10,
+        "s": 1,
+        "l": 6,
+        "o": 3
+      }
+    },
+    {
+      "id": 3,
+      "x": 2,
+      "y": 3,
+      "tipo": "bau",
+      "nome": "Armario do turno",
+      "texto": "Cadeado velho",
+      "saidas": {
+        "n": 9,
+        "s": 4,
+        "l": 2,
+        "o": 5
+      }
+    },
+    {
+      "id": 4,
+      "x": 2,
+      "y": 4,
+      "tipo": "chave",
+      "nome": "Escritorio do vigia",
+      "texto": "Chave oxidada",
+      "saidas": {
+        "n": 3,
+        "o": 7
+      }
+    },
+    {
+      "id": 5,
+      "x": 1,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Tanque de acido",
+      "texto": "Algo se mexe",
+      "saidas": {
+        "l": 3
+      }
+    },
+    {
+      "id": 6,
+      "x": 4,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Prensa hidraulica",
+      "texto": "Metal rangendo",
+      "saidas": {
+        "n": 11,
+        "o": 2
+      }
+    },
+    {
+      "id": 7,
+      "x": 1,
+      "y": 4,
+      "tipo": "porta",
+      "nome": "Portao de carga",
+      "texto": "Trava pesada",
+      "saidas": {
+        "l": 4,
+        "o": 8
+      },
+      "tranca": true
+    },
+    {
+      "id": 8,
+      "x": 0,
+      "y": 4,
+      "tipo": "chefe",
+      "nome": "Alto-forno",
+      "texto": "Motor ronca",
+      "saidas": {
+        "l": 7
+      }
+    },
+    {
+      "id": 9,
+      "x": 2,
+      "y": 2,
+      "tipo": "vazio",
+      "nome": "Esteira enferrujada",
+      "texto": "Fios soltos",
+      "saidas": {
+        "s": 3
+      }
+    },
+    {
+      "id": 10,
+      "x": 3,
+      "y": 2,
+      "tipo": "vazio",
+      "nome": "Passarela de ferro",
+      "texto": "Poeira no ar",
+      "saidas": {
+        "s": 2
+      }
+    },
+    {
+      "id": 11,
+      "x": 4,
+      "y": 2,
+      "tipo": "bau",
+      "nome": "Caixa de ferramentas",
+      "texto": "Cadeado velho",
+      "saidas": {
+        "s": 6
+      }
+    }
+  ]
+}

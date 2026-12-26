@@ -1,0 +1,138 @@
+{
+  "area": 1,
+  "nome": "Fabrica",
+  "inicio": 0,
+  "salas": [
+    {
+      "id": 0,
+      "x": 2,
+      "y": 4,
+      "tipo": "inicio",
+      "nome": "Linha de montagem",
+      "texto": "Cartao de ponto",
+      "saidas": {
+        "l": 1
+      }
+    },
+    {
+      "id": 1,
+      "x": 3,
+      "y": 4,
+      "tipo": "vazio",
+      "nome": "Escada de servico",
+      "texto": "Marcas de unha",
+      "saidas": {
+        "n": 2,
+        "l": 4,
+        "o": 0
+      }
+    },
+    {
+      "id": 2,
+      "x": 3,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Camara fria",
+      "texto": "Metal rangendo",
+      "saidas": {
+        "n": 5,
+        "s": 1,
+        "l": 6,
+        "o": 3
+      }
+    },
+    {
+      "id": 3,
+      "x": 2,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Prensa hidraulica",
+      "texto": "Passos pesados",
+      "saidas": {
+        "l": 2
+      }
+    },
+    {
+      "id": 4,
+      "x": 4,
+      "y": 4,
+      "tipo": "vazio",
+      "nome": "Tunel de cabos",
+      "texto": "Pingos no teto",
+      "saidas": {
+        "o": 1
+      }
+    },
+    {
+      "id": 5,
+      "x": 3,
+      "y": 2,
+      "tipo": "bau",
+      "nome": "Cofre do gerente",
+      "texto": "Tampa amassada",
+      "saidas": {
+        "n": 9,
+        "s": 2,
+        "o": 7
+      }
+    },
+    {
+      "id": 6,
+      "x": 4,
+      "y": 3,
+      "tipo": "inimigo",
+      "nome": "Tanque de acido",
+      "texto": "Respiracao rouca",
+      "saidas": {
+        "n": 8,
+        "o": 2
+      }
+    },
+    {
+      "id": 7,
+      "x": 2,
+      "y": 2,
+      "tipo": "chave",
+      "nome": "Quadro de chaves",
+      "texto": "Chave no gancho",
+      "saidas": {
+        "l": 5
+      }
+    },
+    {
+      "id": 8,
+      "x": 4,
+      "y": 2,
+      "tipo": "altar",
+      "nome": "Santuario de pecas",
+      "texto": "Sangue seco",
+      "saidas": {
+        "s": 6
+      }
+    },
+    {
+      "id": 9,
+      "x": 3,
+      "y": 1,
+      "tipo": "porta",
+      "nome": "Portao de carga",
+      "texto": "Portao fechado",
+      "saidas": {
+        "s": 5,
+        "l": 10
+      },
+      "tranca": true
+    },
+    {
+      "id": 10,
+      "x": 4,
+      "y": 1,
+      "tipo": "chefe",
+      "nome": "Nucleo da fabrica",
+      "texto": "RUIDO ENSURDECE",
+      "saidas": {
+        "o": 9
+      }
+    }
+  ]
+}
