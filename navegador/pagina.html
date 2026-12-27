@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RUÍDO no navegador</title>
+<meta name="claude:search" content="Jogo RUÍDO, um RPG de terror por turnos, rodando dentro da página. A pessoa explora um mapa de salas e luta contra 20 monstros usando um pedal com cinco botões, um botão de girar e sensores de luz, calor e umidade. Aparecem um amplificador vermelho com duas telas, um pedal com visor azul e um painel do quarto. Também é simulador das placas ESP32, emulador, jogo web.">
+<style>
+@font-face{font-family:"Permanent Marker";src:url(data:font/woff2;base64,%%MARCADOR%%) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url(data:font/woff2;base64,%%TEXTO5%%) format("woff2");font-display:swap}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(data:font/woff2;base64,%%TEXTO6%%) format("woff2");font-display:swap}
+:root{color-scheme:dark;--parede:#43533f;--parede2:#2c382b;--chao:#23160f;--couro:#5e1713;--couro2:#3d0d0b;--osso:#d8cdb6;--osso2:#a99d84;--tinta:#1c1613;--claro:#f3ead8;--fogo:#ff8c00;--marca:"Permanent Marker","Segoe Print",cursive;--letra:"Barlow Condensed","Arial Narrow",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--claro);font:500 18px/1.4 var(--letra);background:var(--parede2);overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--fogo);outline-offset:3px}
+canvas{display:block;background:#000}
+h1,h2{font:400 1em/1.1 var(--marca);margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+/* a cena: parede, lampada e bancada */
+.cena{position:relative;min-height:100%;padding:14px 16px 26px;display:grid;align-content:center;justify-content:center;gap:16px;isolation:isolate;
+  background:radial-gradient(60% 75% at 50% -8%,rgba(255,214,140,.55),rgba(255,190,110,.12) 55%,transparent 75%),linear-gradient(var(--parede) 0 74%,#1a100b 74% 75.2%,#4a3020 75.2%,var(--chao))}
+.cena::after{content:"";position:absolute;inset:0;z-index:-1;background:#060504;opacity:0;transition:opacity .5s}
+.escuro .cena::after{opacity:.93}
+.jogo{display:grid;grid-template-columns:auto 356px;gap:22px}
+.direita{display:grid;align-content:space-between;justify-items:center;gap:16px}.direita .pedal{width:100%}
+#parede{border:0;background:none;padding:6px 16px;display:flex;align-items:center;gap:14px;min-height:64px;font:400 19px/1.1 var(--marca);color:#141a12}
+#parede i{width:42px;height:58px;border-radius:6px;background:linear-gradient(#efe8d6,#c4b99e);box-shadow:0 3px 7px rgba(0,0,0,.45),inset 0 0 0 1px #8d836c;display:grid;place-items:center}
+#parede i::before{content:"";width:17px;height:30px;border-radius:3px;background:linear-gradient(#fffaf0 48%,#9d937c 52%);box-shadow:0 0 0 1px #6d6452}
+.escuro #parede{color:#8c9a80}.escuro #parede i{filter:brightness(.5)}.escuro #parede i::before{rotate:180deg}
+.amp,.pedal{transition:filter .5s}
+.escuro .couro,.escuro .casco{filter:brightness(.34) saturate(.8)}.escuro .fita,.escuro .grade{filter:brightness(.5)}
+.amp,.pedal{position:relative;padding:18px}
+.couro,.casco{position:absolute;inset:0;z-index:-1;transition:filter .5s}
+.couro{border-radius:16px;background:radial-gradient(circle at 1px 1px,rgba(255,160,130,.13) 1px,transparent 1.6px) 0 0/5px 5px,linear-gradient(160deg,#7d211b,var(--couro) 40%,var(--couro2));box-shadow:0 0 0 2px #1d0706,inset 0 0 0 5px #2a0908,inset 0 0 0 7px #c9b88f,0 22px 30px -8px rgba(0,0,0,.75)}
+.couro i{position:absolute;width:34px;height:34px;background:linear-gradient(135deg,#efe9dc,#8d867a 45%,#4c4740);clip-path:polygon(0 0,100% 0,100% 42%,42% 42%,42% 100%,0 100%);border-radius:14px 0 0 0}
+.couro i:nth-child(1){left:-3px;top:-3px}.couro i:nth-child(2){right:-3px;top:-3px;rotate:90deg}.couro i:nth-child(3){right:-3px;bottom:-3px;rotate:180deg}.couro i:nth-child(4){left:-3px;bottom:-3px;rotate:270deg}
+/* amplificador */
+.amp{display:grid;grid-template-columns:auto 188px;gap:14px;padding:22px}.amp>.tela{align-self:center}
+.tela{position:relative;background:#0a0a0b;border-radius:9px;padding:9px;box-shadow:0 0 0 1px #000,0 0 0 3px #57504a,0 2px 0 4px rgba(255,255,255,.12)}
+.escuro .tela{box-shadow:0 0 0 1px #000,0 0 0 3px #2b2724,0 0 46px rgba(255,120,60,.22)}
+#grande{width:max(240px,min(480px,calc((100vh - 112px)*.75),calc(100vw - 664px)));aspect-ratio:3/4}
+.lado{display:grid;grid-template-rows:auto auto 1fr;gap:14px}
+#pequena{width:100%;aspect-ratio:2/1}
+.fita{font:400 23px/1 var(--marca);color:var(--tinta);background:linear-gradient(90deg,#d9cba6,#eadfc2 30%,#d5c69f);padding:9px 12px 8px;rotate:-1.6deg;clip-path:polygon(0 6%,2% 0,98% 4%,100% 0,99% 52%,100% 96%,97% 100%,1% 95%);text-align:center}
+.fita small{display:block;font:600 13px/1.2 var(--letra);margin-top:4px}
+.grade{position:relative;border-radius:8px;min-height:150px;display:grid;place-items:center;overflow:hidden;background:repeating-linear-gradient(45deg,#241d18 0 2px,#3b3028 2px 4px),#2a221c;box-shadow:inset 0 0 22px #000,0 0 0 2px #1a0605}
+#cone{width:86%;aspect-ratio:1;border-radius:50%;opacity:.86;background:radial-gradient(circle,#6a5c4e 0 7%,#2b2420 8% 17%,#4d4239 18% 20%,#1c1714 21% 58%,#413730 59% 62%,#15110f 63% 70%,#6d6257 71% 73%,#1a1513 74%)}
+#dicaSom{position:absolute;inset:auto 8px 8px;text-align:center;font-size:15px;line-height:1.15;background:#120d0b;padding:6px;border-radius:5px}
+/* pedal */
+.casco{border-radius:20px 20px 26px 26px;background:radial-gradient(circle at 18px 18px,#8a7f6b 0 3px,#5a5143 3.5px 6px,transparent 6.5px),radial-gradient(circle at calc(100% - 18px) 18px,#8a7f6b 0 3px,#5a5143 3.5px 6px,transparent 6.5px),linear-gradient(170deg,#eae0ca,var(--osso) 35%,var(--osso2));box-shadow:inset 0 2px 0 rgba(255,255,255,.6),inset 0 -10px 16px rgba(70,50,30,.45),0 0 0 2px #3a3126,0 20px 26px -8px rgba(0,0,0,.75)}
+.pedal{display:grid;gap:12px;color:var(--tinta);padding:20px 18px 18px}
+.escuro .pedal{color:#6f6656}
+.visores{display:grid;gap:16px;justify-items:center;padding:6px 8px 4px}
+#lcd{width:100%;aspect-ratio:388/82;border-radius:3px;box-shadow:0 0 0 5px #17362a,0 0 0 6px #0c1c16}
+#oled{width:196px;aspect-ratio:2/1;box-shadow:0 0 0 4px #101319}
+.maos{display:grid;grid-template-columns:138px 1fr 92px;gap:10px 12px;align-items:center}
+.giro{display:grid;grid-template-columns:1fr 1fr;gap:6px;justify-items:center}
+#knob{grid-column:1/-1;position:relative;width:104px;aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;border:0;padding:0;background:repeating-conic-gradient(#17130f 0 6deg,#3b332c 6deg 12deg);box-shadow:0 7px 12px rgba(0,0,0,.55)}
+#knob::before{content:"";position:absolute;inset:11px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#6b6057,#2a2420 60%,#191411)}
+#knob b{position:absolute;inset:0;rotate:var(--g,0deg)}
+#knob b::before{content:"";position:absolute;left:calc(50% - 3px);top:15px;width:6px;height:22px;border-radius:3px;background:var(--fogo)}
+.b{border:0;border-radius:10px;min-height:46px;padding:4px 8px;color:var(--claro);font-weight:600;font-size:17px;line-height:1.05;background:linear-gradient(#4a423b,#221c18);box-shadow:0 5px 0 #0d0a08,0 8px 9px rgba(0,0,0,.4);user-select:none;-webkit-user-select:none;touch-action:none}
+.b.f,.b:active{translate:0 4px;box-shadow:0 1px 0 #0d0a08}
+.b small{display:block;font-weight:500;font-size:13px;color:#cbbfa9}
+.giro .b{width:100%;font-size:22px;min-height:44px}
+.setas{display:grid;gap:12px}.setas .b{min-height:58px}
+#ok{height:92px;border-radius:50%;background:radial-gradient(circle at 40% 28%,#f4604a,#b5170f 62%,#6e0b07);box-shadow:0 7px 0 #42100b,0 10px 12px rgba(0,0,0,.45);font-size:27px}
+#ok.f{translate:0 5px;box-shadow:0 2px 0 #42100b}#ok small{color:#ffd8cc}
+.baixo{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:12px;margin-top:4px}
+#mao{background:linear-gradient(#7c6a3f,#46391d);box-shadow:0 5px 0 #241c0c,0 8px 9px rgba(0,0,0,.4)}
+#led{width:13px;height:13px;border-radius:50%;background:#333;box-shadow:0 0 0 2px #2a231b}
+.nome{display:flex;align-items:center;gap:10px;justify-content:center;font:400 21px/1 var(--marca)}
+@media (hover:none){.b small{display:none}}
+/* medio: ao lado da conversa */
+@media (max-width:910px),(max-width:1010px) and (min-height:761px){.jogo{grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:14px;width:min(100%,max(560px,calc((100vh - 183px)*1.31)))}.cena{justify-content:stretch;justify-items:center}
+.amp{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;padding:16px}.lado{grid-template-rows:auto minmax(0,1fr);grid-template-columns:1fr 1fr;align-items:center}.grade{grid-column:1/-1;height:100%;min-height:76px}#cone{width:auto;height:88%;position:absolute}#grande{width:100%}.fita{font-size:20px;padding:8px}
+.direita{grid-template-rows:auto 1fr}.pedal{align-content:space-evenly;padding:18px 14px}#oled{width:min(100%,180px)}.maos{grid-template-columns:minmax(0,1fr) 88px}.giro{order:-2}#ok{order:-1;height:88px;font-size:24px}#knob{width:98px}.setas{grid-column:1/-1;grid-template-columns:1fr 1fr}.setas .b{min-height:50px}.baixo{grid-template-columns:1fr 1fr}#mao{grid-column:1/-1}}
+/* celular */
+@media (max-width:640px){.cena{padding:8px 8px 18px;align-content:start;justify-content:stretch;gap:10px;background:radial-gradient(90% 60% at 50% -8%,rgba(255,214,140,.5),transparent 75%),linear-gradient(var(--parede),var(--parede2) 60%,var(--chao))}
+.jogo{grid-template-columns:minmax(0,1fr);gap:8px;width:100%}.direita{grid-template-rows:auto}#parede{display:none}.amp{grid-template-columns:minmax(0,1fr) minmax(88px,30%);padding:12px;gap:10px;grid-template-rows:auto;align-content:start}.lado{grid-template-columns:1fr;grid-template-rows:auto;align-content:space-between}.giro,#ok{order:0}.grade{grid-column:auto;height:auto}#cone{width:86%;height:auto}.tela{padding:6px}.fita{font-size:17px;padding:8px 4px}.fita small{display:none}.grade{display:grid;min-height:90px}#dicaSom{font-size:14px;inset:auto 4px 4px;padding:4px}
+.pedal{padding:14px 12px;gap:8px}.nome{display:none}.b small{display:none}.visores{grid-template-columns:1fr 104px;align-items:center;padding:2px 6px;gap:14px}#oled{width:100%}.maos{grid-template-columns:112px minmax(0,1fr) 86px;gap:8px 12px}#knob{width:84px}.setas{grid-column:auto;grid-template-columns:1fr}.setas .b{min-height:56px}#ok{height:86px}.baixo{margin-top:2px;grid-template-columns:1fr 1fr 1.5fr}#mao{grid-column:auto}}
+</style>
+
+<main class="cena">
+  <div class="jogo">
+    <section class="amp" aria-label="AMP, o console">
+      <div class="couro"><i></i><i></i><i></i><i></i></div>
+      <div class="tela"><canvas id="grande" width="720" height="960" role="img" aria-label="Tela do jogo"></canvas></div>
+      <div class="lado">
+        <h1 class="fita">RUÍDO<small>uma mixtape de terror</small></h1>
+        <div class="tela"><canvas id="pequena" width="640" height="320" role="img" aria-label="Vida, mana, ruído e experiência"></canvas></div>
+        <div class="grade"><div id="cone"></div><div id="dicaSom">Toque ou aperte uma tecla para ligar o som</div></div>
+      </div>
+    </section>
+    <div class="direita">
+    <button id="parede" aria-label="Interruptor da luz do quarto"><i></i>luz do quarto</button>
+    <section class="pedal" aria-label="PEDAL, o controle">
+      <div class="casco"></div>
+      <div class="nome"><span id="led"></span>PEDAL</div>
+      <div class="visores">
+        <canvas id="lcd" width="388" height="82" role="img" aria-label="Visor de duas linhas"></canvas>
+        <canvas id="oled" width="512" height="256" role="img" aria-label="Telinha do controle"></canvas>
+      </div>
+      <div class="maos">
+        <div class="giro">
+          <button id="knob" aria-label="Botão de girar: arraste em círculo, use a roda do mouse ou as setas dos lados"><b></b></button>
+          <button class="b" id="esq" aria-label="Girar para a esquerda">‹<small>←</small></button>
+          <button class="b" id="dir" aria-label="Girar para a direita">›<small>→</small></button>
+        </div>
+        <div class="setas">
+          <button class="b" data-p="2">CIMA<small>↑</small></button>
+          <button class="b" data-p="4">BAIXO<small>↓</small></button>
+        </div>
+        <button class="b" id="ok" data-p="5">OK<small>Enter</small></button>
+        <div class="baixo">
+          <button class="b" data-p="1">MENU<small>M</small></button>
+          <button class="b" data-p="6">VOLTAR<small>Esc</small></button>
+          <button class="b" id="mao">Mão no sensor<small>segure H</small></button>
+        </div>
+      </div>
+    </section>
+    </div>
+  </div>
+</main>
+
+<style>
+/* o quarto */
+.quarto{background:var(--chao);border-top:6px solid #120b07;padding:26px max(4vw,16px) 40px}
+.quarto>div{max-width:1040px;margin:auto;display:grid;gap:26px 34px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.quarto h2{font-size:25px;margin-bottom:12px;color:var(--claro)}
+.linha{display:grid;grid-template-columns:104px minmax(0,1fr) 52px;align-items:center;gap:10px;min-height:48px}
+.linha output{text-align:right;font-weight:600}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--fogo);background:none}
+.largo{width:100%;min-height:48px;border:2px solid #7a5b40;border-radius:9px;background:#3a2417;font-weight:600;padding:6px 12px}
+.largo:hover{background:#4c2f1e}
+select.largo{appearance:none;background:#3a2417 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23f3ead8' stroke-width='2'/%3E%3C/svg%3E") right 14px center/14px 9px no-repeat}
+#luz{display:flex;align-items:center;justify-content:space-between}
+#luz i{width:52px;height:28px;border-radius:15px;background:#120b07;position:relative}
+#luz i::before{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:#7d7466;transition:.2s}
+#luz[aria-checked=true] i::before{left:28px;background:#ffd27a;box-shadow:0 0 12px #ffc25a}
+.quarto p{margin:8px 0 0;color:#d9c9b0;max-width:62ch}
+.pilha{display:grid;gap:10px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 16px}dt{font-weight:600;color:#ffc27a}dd{margin:0}
+#aviso{position:fixed;left:50%;bottom:20px;translate:-50% 0;z-index:9;max-width:min(92vw,520px);background:var(--claro);color:var(--tinta);padding:10px 16px;border-radius:8px;font-weight:600;text-align:center;box-shadow:0 8px 24px #000}
+#aviso:empty{display:none}
+</style>
+<section class="quarto"><div>
+  <div>
+    <h2>O seu quarto</h2>
+    <button class="largo" id="luz" role="switch" aria-checked="true"><span>Luz do quarto (L)</span><i></i></button>
+    <label class="linha" for="temp">Temperatura<input type="range" id="temp" min="10" max="40" value="23"><output id="tempV"></output></label>
+    <label class="linha" for="umid">Umidade<input type="range" id="umid" min="20" max="90" value="55"><output id="umidV"></output></label>
+    <p>No escuro você ganha mais XP, mas o Ruído sobe a cada sala. Acima de 70% o chão molha e o Raio fica mais forte.</p>
+  </div>
+  <div>
+    <h2>Som e partida</h2>
+    <div class="pilha">
+      <label class="linha" for="musica">Música<input type="range" id="musica" min="0" max="10" value="7"><output id="musicaV"></output></label>
+      <label class="linha" for="efeitos">Efeitos<input type="range" id="efeitos" min="0" max="10" value="8"><output id="efeitosV"></output></label>
+      <button class="largo" id="cheia">Tela cheia</button>
+      <button class="largo" id="novo">Começar de novo</button>
+    </div>
+    <p id="guardado">A partida fica guardada neste navegador.</p>
+  </div>
+  <div>
+    <h2>Treinar um monstro</h2>
+    <div class="pilha">
+      <select class="largo" id="treino" aria-label="Escolha o monstro para treinar"><option value="">Escolha o monstro</option></select>
+      <p style="margin:0">O treino não gasta a sua vida e não dá XP.</p>
+    </div>
+    <h2 style="margin-top:22px">Teclado</h2>
+    <dl><dt>← →</dt><dd>girar (a roda do mouse também gira)</dd><dt>↑ ↓</dt><dd>CIMA e BAIXO</dd><dt>Enter</dt><dd>OK</dd><dt>H</dt><dd>mão no sensor, para se esconder</dd><dt>L</dt><dd>acender ou apagar a luz</dd></dl>
+  </div>
+</div></section>
+<div id="aviso" role="status">Ligando as placas...</div>
+
+<script type="text/plain" id="d-amp">%%AMP%%</script>
+<script type="text/plain" id="d-pedal">%%PEDAL%%</script>
+<script type="text/plain" id="d-cartao">%%CARTAO%%</script>
+<script type="text/plain" id="d-fabrica">%%FABRICA%%</script>
+<script type="text/plain" id="d-chefe">%%CHEFE%%</script>
+<script>
+%%MUNDO%%
+%%APP%%
+</script>
+</body>
+</html>

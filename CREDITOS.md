@@ -11,6 +11,7 @@
 | Adafruit SSD1306 + Adafruit GFX | Adafruit | OLED do PEDAL |
 | LiquidCrystal I2C | Frank de Brabander | LCD 16x2 do PEDAL |
 | DHT sensor library | Adafruit | DHT11 do PEDAL |
+| Letras Permanent Marker (Font Diner, Apache 2.0) e Barlow Condensed (The Barlow Project, OFL 1.1) | Google Fonts | Página do jogo no navegador |
 | ESP32 Arduino core (ESP-NOW, I2S, SD) | Espressif | Rádio, áudio e cartão SD |
 
 ## Arte e música
