@@ -33,7 +33,9 @@ const caixa = {
     this.fx = EFEITOS.map(e => this.monta(e));
     for (const [nome, id, dura] of [['/som/fabrica.wav', 'd-fabrica', 45.714286], ['/som/chefe.wav', 'd-chefe', 29.09093]])
       c.decodeAudioData(bytes(id).buffer, b => { b.volta = dura; this.musicas[nome] = b; if (this.qual === nome) this.toca(nome); }, () => {});
-    $('dicaSom').hidden = true; $('dicaSom').style.display = 'none';
+    const dica = () => { $('dicaSom').style.display = c.state === 'running' ? 'none' : ''; };
+    c.onstatechange = dica; dica();
+    if (c.state !== 'running') c.resume().catch(() => {});
     this.toca(this.qual);
   },
   volumes() { if (!this.ctx) return; this.vm.gain.value = $('musica').value / 10; this.ve.gain.value = $('efeitos').value / 10; },
@@ -126,15 +128,16 @@ const parado = matchMedia('(prefers-reduced-motion:reduce)');
 
 // ---- botoes do PEDAL
 const apertado = new Set();
-function desce(p) { if (!mundo || apertado.has(p)) return; apertado.add(p); mundo.pino(p, 0); desce[p] = performance.now(); pe(p)?.classList.add('f'); }
+function desce(p) { if (!mundo || apertado.has(p)) return; apertado.add(p); mundo.pino(p, 0); desce[p] = performance.now(); treme(); pe(p)?.classList.add('f'); }
 function sobe(p) { if (!apertado.delete(p)) return; mundo.pino(p, 1, Math.max(0, 60 - (performance.now() - desce[p]))); pe(p)?.classList.remove('f'); }
+const treme = () => { try { navigator.vibrate?.(9); } catch {} };
 const pe = p => document.querySelector(`[data-p="${p}"]`);
 function gira(d) { if (!mundo) return; mundo.gira(d); girado += d * 18; $('knob').style.setProperty('--g', girado + 'deg'); }
 const segurando = { d: 0, prox: 0 };
 function comecaGiro(d) { segurando.d = d; gira(d); segurando.prox = performance.now() + 190; }
 
 function segura(el, liga, solta) {
-  el.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); el.focus({ preventScroll: true }); try { el.setPointerCapture(e.pointerId); } catch {} liga(); });
+  el.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); el.focus({ preventScroll: true, focusVisible: false }); try { el.setPointerCapture(e.pointerId); } catch {} liga(); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, solta);
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
@@ -175,7 +178,8 @@ addEventListener('keyup', e => {
   if (t === 'ArrowLeft' || t === 'a' || t === 'ArrowRight' || t === 'd') segurando.d = 0; else if (t === 'h') poeMao(false); else if (t in TECLA) sobe(TECLA[t]);
 });
 addEventListener('blur', () => { segurando.d = 0; poeMao(false); [...apertado].forEach(sobe); });
-for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => caixa.liga(), true);
+// no computador o som libera ao apertar; no celular, so quando o dedo sai da tela
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, e => { if (ev !== 'pointerdown' || e.pointerType === 'mouse') caixa.liga(); }, true);
 
 // ---- o quarto
 let mao = false, acesa = true;
@@ -210,6 +214,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) guard
 addEventListener('pagehide', guarda);
 
 // ---- ligar tudo
+avisa('Ligando as placas...', 0);
 let mundo = null, programas, cartao, inicio = 0, noJogo = {}, querTreino = -1;
 async function novoMundo() { return Mundo.abre(...programas, cartao, caixa, Math.random() * 1e6 | 0); }
 async function comeca(salvo) {

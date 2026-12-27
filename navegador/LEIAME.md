@@ -2,6 +2,8 @@
 
 `ruido.html` é o jogo inteiro em um arquivo só. Abre com dois cliques, sem internet e sem placa.
 
+No celular Android, abra com o Chrome.
+
 Não é uma cópia do jogo: é o mesmo `amp.ino` e o mesmo `pedal.ino`, compilados para o navegador.
 As duas placas rodam na página, cada uma com a sua memória, e conversam pelo mesmo "rádio".
 

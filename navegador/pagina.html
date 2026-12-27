@@ -11,7 +11,7 @@
 @font-face{font-family:"Barlow Condensed";font-weight:600;src:url(data:font/woff2;base64,%%TEXTO6%%) format("woff2");font-display:swap}
 :root{color-scheme:dark;--parede:#43533f;--parede2:#2c382b;--chao:#23160f;--couro:#5e1713;--couro2:#3d0d0b;--osso:#d8cdb6;--osso2:#a99d84;--tinta:#1c1613;--claro:#f3ead8;--fogo:#ff8c00;--marca:"Permanent Marker","Segoe Print",cursive;--letra:"Barlow Condensed","Arial Narrow",Arial,sans-serif}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
 body{margin:0;color:var(--claro);font:500 18px/1.4 var(--letra);background:var(--parede2);overflow-x:clip}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -25,7 +25,7 @@ h1,h2{font:400 1em/1.1 var(--marca);margin:0}
 
 <style>
 /* a cena: parede, lampada e bancada */
-.cena{position:relative;min-height:100%;padding:14px 16px 26px;display:grid;align-content:center;justify-content:center;gap:16px;isolation:isolate;
+.cena{user-select:none;-webkit-user-select:none;position:relative;min-height:100%;padding:14px 16px 26px;display:grid;align-content:center;justify-content:center;gap:16px;isolation:isolate;
   background:radial-gradient(60% 75% at 50% -8%,rgba(255,214,140,.55),rgba(255,190,110,.12) 55%,transparent 75%),linear-gradient(var(--parede) 0 74%,#1a100b 74% 75.2%,#4a3020 75.2%,var(--chao))}
 .cena::after{content:"";position:absolute;inset:0;z-index:-1;background:#060504;opacity:0;transition:opacity .5s}
 .escuro .cena::after{opacity:.93}
@@ -85,8 +85,12 @@ h1,h2{font:400 1em/1.1 var(--marca);margin:0}
 .direita{grid-template-rows:auto 1fr}.pedal{align-content:space-evenly;padding:18px 14px}#oled{width:min(100%,180px)}.maos{grid-template-columns:minmax(0,1fr) 88px}.giro{order:-2}#ok{order:-1;height:88px;font-size:24px}#knob{width:98px}.setas{grid-column:1/-1;grid-template-columns:1fr 1fr}.setas .b{min-height:50px}.baixo{grid-template-columns:1fr 1fr}#mao{grid-column:1/-1}}
 /* celular */
 @media (max-width:640px){.cena{padding:8px 8px 18px;align-content:start;justify-content:stretch;gap:10px;background:radial-gradient(90% 60% at 50% -8%,rgba(255,214,140,.5),transparent 75%),linear-gradient(var(--parede),var(--parede2) 60%,var(--chao))}
-.jogo{grid-template-columns:minmax(0,1fr);gap:8px;width:100%}.direita{grid-template-rows:auto}#parede{display:none}.amp{grid-template-columns:minmax(0,1fr) minmax(88px,30%);padding:12px;gap:10px;grid-template-rows:auto;align-content:start}.lado{grid-template-columns:1fr;grid-template-rows:auto;align-content:space-between}.giro,#ok{order:0}.grade{grid-column:auto;height:auto}#cone{width:86%;height:auto}.tela{padding:6px}.fita{font-size:17px;padding:8px 4px}.fita small{display:none}.grade{display:grid;min-height:90px}#dicaSom{font-size:14px;inset:auto 4px 4px;padding:4px}
+.jogo{grid-template-columns:minmax(0,1fr);gap:8px;width:100%}.direita{display:flex;flex-direction:column}#parede{order:1;align-self:center;color:var(--claro)}.amp{grid-template-columns:minmax(0,1fr) minmax(88px,30%);padding:12px;gap:10px;grid-template-rows:auto;align-content:start}.lado{grid-template-columns:1fr;grid-template-rows:auto;align-content:space-between}.giro,#ok{order:0}.grade{grid-column:auto;height:auto}#cone{width:86%;height:auto}.tela{padding:6px}.fita{font-size:17px;padding:8px 4px}.fita small{display:none}.grade{display:grid;min-height:90px}#dicaSom{font-size:14px;inset:auto 4px 4px;padding:4px}
 .pedal{padding:14px 12px;gap:8px}.nome{display:none}.b small{display:none}.visores{grid-template-columns:1fr 104px;align-items:center;padding:2px 6px;gap:14px}#oled{width:100%}.maos{grid-template-columns:112px minmax(0,1fr) 86px;gap:8px 12px}#knob{width:84px}.setas{grid-column:auto;grid-template-columns:1fr}.setas .b{min-height:56px}#ok{height:86px}.baixo{margin-top:2px;grid-template-columns:1fr 1fr 1.5fr}#mao{grid-column:auto}}
+/* celular deitado */
+@media (max-height:500px) and (min-width:560px){.cena{padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));align-content:center;justify-content:stretch;justify-items:center}.jogo{width:100%;max-width:980px;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.amp{grid-template-columns:auto 112px;grid-template-rows:auto;padding:12px;gap:10px}.tela{padding:5px}#grande{min-width:0;width:calc((100vh - 56px)*.75)}.lado{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:space-between;gap:8px}.fita{font-size:17px;padding:8px 4px}.fita small,.nome{display:none}.grade{display:grid;grid-column:auto;height:auto;min-height:84px}#cone{position:static;width:80%;height:auto}#dicaSom{font-size:14px;inset:auto 4px 4px;padding:4px}
+.direita{display:block}#parede{display:none}.pedal{padding:12px;gap:8px;align-content:center}.visores{grid-template-columns:minmax(0,1fr) 104px;align-items:center;padding:2px 6px;gap:14px}#oled{width:100%}.maos{grid-template-columns:120px minmax(0,1fr) 84px;gap:8px 12px}.giro,#ok{order:0}#knob{width:78px}.giro .b{min-height:40px}.setas{grid-column:auto;grid-template-columns:1fr}.setas .b{min-height:52px}#ok{height:84px}.b small{display:none}.baixo{margin-top:0;grid-template-columns:1fr 1fr 1.5fr}#mao{grid-column:auto}}
 </style>
 
 <main class="cena">
@@ -180,7 +184,7 @@ dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 16px}dt{font-wei
     <dl><dt>← →</dt><dd>girar (a roda do mouse também gira)</dd><dt>↑ ↓</dt><dd>CIMA e BAIXO</dd><dt>Enter</dt><dd>OK</dd><dt>H</dt><dd>mão no sensor, para se esconder</dd><dt>L</dt><dd>acender ou apagar a luz</dd></dl>
   </div>
 </div></section>
-<div id="aviso" role="status">Ligando as placas...</div>
+<div id="aviso" role="status"><noscript>Este aplicativo não roda o jogo. Abra o arquivo com o Chrome.</noscript></div>
 
 <script type="text/plain" id="d-amp">%%AMP%%</script>
 <script type="text/plain" id="d-pedal">%%PEDAL%%</script>
